@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | SpendWise AI{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold mb-0">Welcome, {{ full_name }}</h3>
+    <p class="text-muted small mb-0">
+      Language: {{ language }} | Savings Goal: ₹{{ "%.0f"|format(savings_goal) }}/mo |
+      Available Buffer: <strong id="availableBufferText">₹{{ "%.0f"|format(ctx.available_budget) }}</strong>
+    </p>
+  </div>
+  <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">Logout</a>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Monthly Context & Scan and Understand -->
+  <div class="col-lg-5">
+    <!-- Monthly Context Snapshot & Quick Entry -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3">Monthly Context Snapshot</h6>
+        <ul class="list-group list-group-flush small mb-3">
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>Income / Salary</span>
+            <strong id="ctxIncome">₹{{ "%.0f"|format(ctx.monthly_income) }}</strong>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>Essential Expenses</span>
+            <strong id="ctxEssential">₹{{ "%.0f"|format(ctx.essential_expenses) }}</strong>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>Discretionary Spent</span>
+            <strong id="ctxExpense">₹{{ "%.0f"|format(ctx.discretionary_spent) }}</strong>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>Savings Commitment</span>
+            <strong id="ctxGoal">₹{{ "%.0f"|format(ctx.savings_goal) }}</strong>
+          </li>
+        </ul>
+
+        <form method="POST" action="{{ url_for('quick_add_transaction') }}" class="row g-2">
+          <div class="col-6">
+            <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g., Rent / Salary" required />
+          </div>
+          <div class="col-3">
+            <input type="number" name="amount" class="form-control form-control-sm" placeholder="₹" min="1" step="0.01" required />
+          </div>
+          <div class="col-3">
+            <select name="tx_type" class="form-select form-select-sm">
+              <option value="essential">Essential</option>
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <button class="btn btn-outline-primary btn-sm w-100" type="submit">Add Entry</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Scan and Understand – Smart Document Analyzer -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-1">Scan and Understand</h5>
+        <p class="text-muted small mb-3">
+          Upload receipts, bills, CSVs, or TXT statements to extract categories, recurring costs, and spending leaks.
+        </p>
+
+        <form id="docAnalyzeForm" enctype="multipart/form-data">
+          <div class="mb-2">
+            <input
+              type="file"
+              id="documentFile"
+              name="document"
+              class="form-control form-control-sm"
+              accept=".png,.jpg,.jpeg,.webp,.pdf,.csv,.txt"
+              required
+            />
+          </div>
+          <div class="form-check mb-3">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              id="importTransactions"
+              name="import_transactions"
+              value="true"
+              checked
+            />
+            <label class="form-check-label small" for="importTransactions">
+              Add extracted items to monthly transactions
+            </label>
+          </div>
+          <button type="submit" id="docSubmitBtn" class="btn btn-dark btn-sm w-100">
+            Analyze Document
+          </button>
+        </form>
+
+        <div id="docResult" class="mt-3 d-none">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-semibold" id="docFilename"></span>
+            <span class="badge text-bg-light border text-dark" id="docSource"></span>
+          </div>
+
+          <div class="row g-2 text-center mb-2">
+            <div class="col-6">
+              <div class="p-2 rounded bg-light border">
+                <div class="text-muted" style="font-size: 0.75rem;">Total Extracted</div>
+                <div class="fw-bold" id="docTotal">₹0</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-2 rounded bg-warning-subtle">
+                <div class="text-muted" style="font-size: 0.75rem;">Discretionary Leak</div>
+                <div class="fw-bold" id="docLeakage">₹0</div>
+              </div>
+            </div>
+          </div>
+
+          <ul class="list-group list-group-flush small mb-2" id="docCategories"></ul>
+          <div class="alert alert-info py-2 px-3 small mb-0" id="docHighlights"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Document Analyses -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3">Recent Document Scans</h6>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr class="text-muted small">
+                <th>File</th>
+                <th>Total</th>
+                <th>Leakage</th>
+              </tr>
+            </thead>
+            <tbody id="docHistoryBody">
+              {% for doc in recent_documents %}
+                <tr>
+                  <td class="text-truncate" style="max-width: 140px;" title="{{ doc.filename }}">{{ doc.filename }}</td>
+                  <td>₹{{ "%.0f"|format(doc.total_spend) }}</td>
+                  <td>₹{{ "%.0f"|format(doc.leakage_total) }}</td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="3" class="text-center text-muted small py-3">No documents scanned yet.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Before You Buy & Recent Evaluations -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-1">Before You Buy – AI Purchase Evaluator</h5>
+        <p class="text-muted small mb-3">
+          Sarvam Prism checks your budget, essentials, and savings goal before you spend.
+        </p>
+
+        <form id="beforeYouBuyForm" class="row g-2 mb-4">
+          <div class="col-md-6">
+            <input type="text" id="item_name" class="form-control" placeholder="e.g., Running shoes" required />
+          </div>
+          <div class="col-md-3">
+            <input type="number" id="item_price" class="form-control" placeholder="Price (₹)" min="1" step="0.01" required />
+          </div>
+          <div class="col-md-3">
+            <button type="submit" id="evalSubmitBtn" class="btn btn-primary w-100">Evaluate</button>
+          </div>
+        </form>
+
+        <div id="evalResult" class="d-none">
+          <div class="row g-3 text-center mb-3">
+            <div class="col-4">
+              <div class="p-3 rounded bg-warning-subtle">
+                <div class="small text-muted">Wait</div>
+                <div id="probWait" class="fs-4 fw-bold">78%</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-3 rounded bg-success-subtle">
+                <div class="small text-muted">Buy now</div>
+                <div id="probBuy" class="fs-4 fw-bold">12%</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-3 rounded bg-danger-subtle">
+                <div class="small text-muted">Avoid</div>
+                <div id="probAvoid" class="fs-4 fw-bold">10%</div>
+              </div>
+            </div>
+          </div>
+          <div class="alert alert-light border mb-0">
+            <strong id="evalRecommendation"></strong> — <span id="evalReasoning"></span>
+            <div class="small text-muted mt-1">Engine: <span id="evalSource"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3">Recent Evaluations</h6>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr class="text-muted small">
+                <th>Item</th>
+                <th>Price</th>
+                <th>Wait</th>
+                <th>Buy</th>
+                <th>Avoid</th>
+                <th>Verdict</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              {% for row in history %}
+                <tr>
+                  <td>{{ row.item_name }}</td>
+                  <td>₹{{ "%.0f"|format(row.price) }}</td>
+                  <td>{{ row.wait_prob }}%</td>
+                  <td>{{ row.buy_now_prob }}%</td>
+                  <td>{{ row.avoid_prob }}%</td>
+                  <td><span class="badge text-bg-secondary">{{ row.recommendation }}</span></td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="6" class="text-center text-muted small py-3">No evaluations yet.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function updateContextSnapshot(ctx) {
+  if (!ctx) return;
+  document.getElementById("ctxIncome").textContent = `₹${Number(ctx.monthly_income).toFixed(0)}`;
+  document.getElementById("ctxEssential").textContent = `₹${Number(ctx.essential_expenses).toFixed(0)}`;
+  document.getElementById("ctxExpense").textContent = `₹${Number(ctx.discretionary_spent).toFixed(0)}`;
+  document.getElementById("ctxGoal").textContent = `₹${Number(ctx.savings_goal).toFixed(0)}`;
+  document.getElementById("availableBufferText").textContent = `₹${Number(ctx.available_budget).toFixed(0)}`;
+}
+
+function renderHistory(rows) {
+  const tbody = document.getElementById("historyBody");
+  if (!rows || !rows.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted small py-3">No evaluations yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map((r) => `
+    <tr>
+      <td>${r.item_name}</td>
+      <td>₹${Number(r.price).toFixed(0)}</td>
+      <td>${r.wait_prob}%</td>
+      <td>${r.buy_now_prob}%</td>
+      <td>${r.avoid_prob}%</td>
+      <td><span class="badge text-bg-secondary">${r.recommendation}</span></td>
+    </tr>
+  `).join("");
+}
+
+function renderDocHistory(docs) {
+  const tbody = document.getElementById("docHistoryBody");
+  if (!docs || !docs.length) {
+    tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted small py-3">No documents scanned yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = docs.map((d) => `
+    <tr>
+      <td class="text-truncate" style="max-width: 140px;" title="${d.filename}">${d.filename}</td>
+      <td>₹${Number(d.total_spend).toFixed(0)}</td>
+      <td>₹${Number(d.leakage_total).toFixed(0)}</td>
+    </tr>
+  `).join("");
+}
+
+document.getElementById("beforeYouBuyForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("evalSubmitBtn");
+  const item_name = document.getElementById("item_name").value.trim();
+  const price = document.getElementById("item_price").value.trim();
+
+  btn.disabled = true;
+  btn.textContent = "Checking...";
+
+  try {
+    const res = await fetch("{{ url_for('before_you_buy') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ item_name, price })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.error || "Could not evaluate purchase.");
+      return;
+    }
+
+    const probs = data.evaluation.probabilities;
+    document.getElementById("probWait").textContent = `${probs.wait}%`;
+    document.getElementById("probBuy").textContent = `${probs.buy_now}%`;
+    document.getElementById("probAvoid").textContent = `${probs.avoid}%`;
+    document.getElementById("evalRecommendation").textContent = data.evaluation.recommendation;
+    document.getElementById("evalReasoning").textContent = data.evaluation.reasoning;
+    document.getElementById("evalSource").textContent = data.evaluation.source;
+    document.getElementById("evalResult").classList.remove("d-none");
+
+    updateContextSnapshot(data.context);
+    renderHistory(data.history);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Evaluate";
+  }
+});
+
+document.getElementById("docAnalyzeForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("docSubmitBtn");
+  const fileInput = document.getElementById("documentFile");
+  const importChecked = document.getElementById("importTransactions").checked;
+
+  if (!fileInput.files.length) return;
+
+  const formData = new FormData();
+  formData.append("document", fileInput.files[0]);
+  formData.append("import_transactions", importChecked ? "true" : "false");
+
+  btn.disabled = true;
+  btn.textContent = "Analyzing...";
+
+  try {
+    const res = await fetch("{{ url_for('analyze_document_route') }}", {
+      method: "POST",
+      body: formData
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.error || "Could not analyze document.");
+      return;
+    }
+
+    const rep = data.report;
+    document.getElementById("docFilename").textContent = rep.filename;
+    document.getElementById("docSource").textContent = rep.source;
+    document.getElementById("docTotal").textContent = `₹${Number(rep.total_spend).toFixed(0)}`;
+    document.getElementById("docLeakage").textContent = `₹${Number(rep.leakage_total).toFixed(0)}`;
+
+    const catList = document.getElementById("docCategories");
+    catList.innerHTML = (rep.category_breakdown || []).map((c) => `
+      <li class="list-group-item d-flex justify-content-between px-0 py-1">
+        <span>${c.category}</span>
+        <strong>₹${Number(c.amount).toFixed(0)}</strong>
+      </li>
+    `).join("");
+
+    const hl = document.getElementById("docHighlights");
+    hl.innerHTML = (rep.highlights && rep.highlights.length)
+      ? rep.highlights.map((h) => `<div>• ${h}</div>`).join("")
+      : "No major spending anomalies detected.";
+
+    document.getElementById("docResult").classList.remove("d-none");
+
+    updateContextSnapshot(data.context);
+    renderDocHistory(data.recent_documents);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Analyze Document";
+  }
+});
+</script>
+{% endblock %}
