@@ -1,3 +1,5 @@
+import calendar
+import datetime as dt
 import json
 import os
 import re
@@ -15,6 +17,22 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from document_analyzer import allowed_document, analyze_document
 from prism_evaluator import compute_financial_context, evaluate_purchase_with_prism
+from sarvam_translator import (
+    SUPPORTED_LANGUAGE_LABELS,
+    translate_fields,
+    translate_text,
+)
+from savings_coach import generate_savings_coaching
+from savings_reminder import (
+    get_savings_reminder,
+    init_savings_reminder_table,
+    mark_savings_reminder_saved_today,
+    mark_savings_reminder_triggered,
+    reset_savings_reminder,
+    save_savings_reminder,
+    set_savings_reminder_enabled,
+)
+from voice_expense import parse_expense_from_transcript, transcribe_voice_audio
 
 load_dotenv()
 
@@ -24,6 +42,29 @@ app.permanent_session_lifetime = timedelta(days=30)
 
 # --- SQLite Configuration ---
 DB_PATH = Path(__file__).resolve().parent / "spendwise_ai.db"
+
+ALLOWED_AUDIO_EXTS = {".webm", ".wav", ".mp3", ".ogg", ".m4a", ".mp4", ".aac", ".flac"}
+
+DISCRETIONARY_CATEGORIES = {
+    "eating out",
+    "unplanned shopping",
+    "personal care",
+    "shopping",
+    "entertainment",
+    "dining",
+}
+
+CANONICAL_CATEGORIES = {
+    "utilities & bills": ("Utilities & Bills", "essential"),
+    "utilities": ("Utilities & Bills", "essential"),
+    "bills": ("Utilities & Bills", "essential"),
+    "groceries": ("Groceries", "essential"),
+    "rent": ("Rent", "essential"),
+    "eating out": ("Eating out", "expense"),
+    "food delivery": ("Eating out", "expense"),
+    "unplanned shopping": ("Unplanned shopping", "expense"),
+    "personal care": ("Personal care", "expense"),
+}
 
 
 def get_db_connection():
@@ -100,22 +141,112 @@ def init_db():
             )
             """
         )
+        init_savings_reminder_table(conn)
         conn.commit()
 
 
 # --- Helpers ---
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-ALLOWED_LANGUAGES = {"English", "Tamil", "Hindi", "Telugu", "Kannada", "Malayalam"}
+ALLOWED_LANGUAGES = set(SUPPORTED_LANGUAGE_LABELS)
 
 
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if "user_id" not in session:
+            if request.path.startswith("/api/"):
+                return jsonify({"error": "Unauthorized"}), 401
             flash("Please log in to access SpendWise AI.", "warning")
             return redirect(url_for("login"))
         return f(*args, **kwargs)
     return decorated_function
+
+
+def _current_user_language(conn: sqlite3.Connection, user_id: int) -> str:
+    row = conn.execute(
+        "SELECT preferred_language FROM users WHERE user_id = ?",
+        (user_id,),
+    ).fetchone()
+    lang = (row["preferred_language"] if row and row["preferred_language"] else "English").strip()
+    return lang if lang in ALLOWED_LANGUAGES else "English"
+
+
+def normalize_parsed_item(item: dict) -> dict:
+    raw_title = str(item.get("title") or "").strip()
+    raw_cat = str(item.get("category") or "").strip()
+    tx_type = str(item.get("tx_type") or "expense").strip().lower()
+
+    if "|" in raw_title:
+        parts = [p.strip() for p in raw_title.split("|") if p.strip()]
+        if parts:
+            raw_title = parts[0]
+        if len(parts) >= 2 and (not raw_cat or raw_cat.lower() == "general"):
+            raw_cat = parts[1]
+
+    cat_key = raw_cat.lower()
+    if cat_key in CANONICAL_CATEGORIES:
+        category, mapped_type = CANONICAL_CATEGORIES[cat_key]
+        if tx_type != "income":
+            tx_type = mapped_type
+    else:
+        category = raw_cat or "General"
+        if tx_type not in {"income", "expense", "essential"}:
+            tx_type = "essential" if category in {"Utilities & Bills", "Groceries", "Rent"} else "expense"
+
+    try:
+        amount = float(item.get("amount") or 0.0)
+    except (TypeError, ValueError):
+        amount = 0.0
+
+    return {
+        "title": raw_title or "Receipt item",
+        "category": category,
+        "tx_type": tx_type,
+        "amount": amount,
+    }
+
+
+def fetch_recent_documents(conn: sqlite3.Connection, user_id: int, limit: int = 5) -> list[dict]:
+    rows = conn.execute(
+        """
+        SELECT doc_id, filename, total_spend, leakage_total, source, created_at
+        FROM document_analyses
+        WHERE user_id = ?
+        ORDER BY doc_id DESC
+        LIMIT ?
+        """,
+        (user_id, limit),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def _normalize_tx_date(raw_date: str | None) -> str:
+    candidate = (raw_date or "").strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", candidate):
+        try:
+            dt.date.fromisoformat(candidate)
+            return f"{candidate} 12:00:00"
+        except ValueError:
+            pass
+    return datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _build_dashboard_insight(ctx: dict, lang: str) -> str:
+    avail = float(ctx.get("available_budget") or 0.0)
+    goal = float(ctx.get("savings_goal") or 0.0)
+    if avail < 0:
+        msg = (
+            f"Budget alert: available buffer is ₹{avail:,.0f}, below your ₹{goal:,.0f}/mo savings goal."
+        )
+    elif avail < goal * 0.25:
+        msg = (
+            f"Tight buffer: ₹{avail:,.0f} remains this month against a ₹{goal:,.0f}/mo savings goal."
+        )
+    else:
+        msg = (
+            f"On track: ₹{avail:,.0f} buffer available this month toward your ₹{goal:,.0f}/mo savings goal."
+        )
+    return translate_text(msg, lang) if lang != "English" else msg
 
 
 # --- Routes ---
@@ -296,9 +427,11 @@ def forgot_password():
 def dashboard():
     with get_db_connection() as conn:
         ctx = compute_financial_context(conn, session["user_id"])
+        lang = _current_user_language(conn, session["user_id"])
+        session["preferred_language"] = lang
         history = conn.execute(
             """
-            SELECT item_name, price, wait_prob, buy_now_prob, avoid_prob, recommendation, source, created_at
+            SELECT item_name, price, wait_prob, buy_now_prob, avoid_prob, recommendation, reasoning, source, created_at
             FROM purchase_evaluations
             WHERE user_id = ?
             ORDER BY eval_id DESC
@@ -306,25 +439,144 @@ def dashboard():
             """,
             (session["user_id"],),
         ).fetchall()
-        recent_docs = conn.execute(
+        recent_docs = fetch_recent_documents(conn, session["user_id"], limit=5)
+        reminder = get_savings_reminder(conn, session["user_id"])
+
+        cat_type_rows = conn.execute(
             """
-            SELECT doc_id, filename, total_spend, leakage_total, source, created_at
-            FROM document_analyses
+            SELECT category, tx_type, COALESCE(SUM(amount), 0) AS total
+            FROM transactions
             WHERE user_id = ?
-            ORDER BY doc_id DESC
-            LIMIT 5
+              AND strftime('%Y-%m', tx_date) = strftime('%Y-%m', 'now')
+              AND tx_type IN ('essential', 'expense')
+            GROUP BY category, tx_type
+            ORDER BY total DESC
             """,
             (session["user_id"],),
         ).fetchall()
+        category_type_totals = [
+            {
+                "category": r["category"],
+                "tx_type": r["tx_type"],
+                "amount": round(float(r["total"]), 2),
+            }
+            for r in cat_type_rows
+        ]
+
+        latest_rec_row = conn.execute(
+            """
+            SELECT filename, recurring_json, created_at
+            FROM document_analyses
+            WHERE user_id = ?
+            ORDER BY doc_id DESC
+            LIMIT 1
+            """,
+            (session["user_id"],),
+        ).fetchone()
+        bill_reminders = []
+        if latest_rec_row and latest_rec_row["recurring_json"]:
+            try:
+                parsed_rec = json.loads(latest_rec_row["recurring_json"])
+                if isinstance(parsed_rec, list):
+                    bill_reminders = [
+                        {
+                            "title": str(item.get("title") or "Recurring bill"),
+                            "category": str(item.get("category") or "Utilities & Bills"),
+                            "amount": round(float(item.get("amount") or 0.0), 2),
+                            "source_file": latest_rec_row["filename"],
+                        }
+                        for item in parsed_rec
+                        if isinstance(item, dict) and float(item.get("amount") or 0.0) > 0
+                    ]
+            except (ValueError, TypeError):
+                bill_reminders = []
+
+        doc_count = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM document_analyses WHERE user_id = ?",
+                (session["user_id"],),
+            ).fetchone()[0]
+        )
+        eval_count = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM purchase_evaluations WHERE user_id = ?",
+                (session["user_id"],),
+            ).fetchone()[0]
+        )
+        tx_count = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM transactions WHERE user_id = ?",
+                (session["user_id"],),
+            ).fetchone()[0]
+        )
+
+    dashboard_insight = _build_dashboard_insight(ctx, lang)
+    gamification_stats = {
+        "doc_count": doc_count,
+        "eval_count": eval_count,
+        "tx_count": tx_count,
+    }
+
+    today = dt.date.today()
+    days_in_month = calendar.monthrange(today.year, today.month)[1]
+    day_of_month = max(1, today.day)
+    actual_spent = round(float(ctx["essential_expenses"]) + float(ctx["discretionary_spent"]), 2)
+    cash_balance = round(float(ctx["monthly_income"]) - actual_spent, 2)
+    daily_avg_spend = round(actual_spent / day_of_month, 2)
+    projected_spend = round(daily_avg_spend * days_in_month, 2)
+    projected_balance = round(float(ctx["monthly_income"]) - projected_spend, 2)
+    month_forecast = {
+        "day_of_month": day_of_month,
+        "days_in_month": days_in_month,
+        "actual_spent": actual_spent,
+        "cash_balance": cash_balance,
+        "daily_avg_spend": daily_avg_spend,
+        "projected_month_end_spend": projected_spend,
+        "projected_month_end_balance": projected_balance,
+        "potential_monthly_savings": round(max(0.0, projected_balance), 2),
+    }
 
     return render_template(
         "dashboard.html",
         full_name=session.get("full_name"),
         savings_goal=ctx["savings_goal"],
-        language=ctx["preferred_language"],
+        language=lang,
+        supported_languages=SUPPORTED_LANGUAGE_LABELS,
+        dashboard_insight=dashboard_insight,
         ctx=ctx,
+        category_type_totals=category_type_totals,
+        month_forecast=month_forecast,
         history=[dict(r) for r in history],
-        recent_documents=[dict(r) for r in recent_docs],
+        recent_documents=recent_docs,
+        savings_reminder=reminder,
+        bill_reminders=bill_reminders,
+        gamification_stats=gamification_stats,
+    )
+
+
+@app.route("/api/preferences/language", methods=["POST"])
+@login_required
+def update_language_preference():
+    payload = request.get_json(silent=True) or request.form
+    lang = str(payload.get("preferred_language") or "English").strip()
+    if lang not in ALLOWED_LANGUAGES:
+        return jsonify({"error": "Unsupported language selection."}), 400
+
+    with get_db_connection() as conn:
+        conn.execute(
+            "UPDATE users SET preferred_language = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?",
+            (lang, session["user_id"]),
+        )
+        conn.commit()
+        ctx = compute_financial_context(conn, session["user_id"])
+
+    session["preferred_language"] = lang
+    return jsonify(
+        {
+            "preferred_language": lang,
+            "dashboard_insight": _build_dashboard_insight(ctx, lang),
+            "context": ctx,
+        }
     )
 
 
@@ -348,18 +600,112 @@ def quick_add_transaction():
         flash("Enter a valid description and positive amount.", "danger")
         return redirect(url_for("dashboard"))
 
+    norm = normalize_parsed_item(
+        {"title": title, "category": category or title, "tx_type": tx_type, "amount": amount}
+    )
+
     with get_db_connection() as conn:
         conn.execute(
             """
             INSERT INTO transactions (user_id, title, category, tx_type, amount)
             VALUES (?, ?, ?, ?, ?)
             """,
-            (session["user_id"], title, category, tx_type, amount),
+            (session["user_id"], norm["title"], norm["category"], norm["tx_type"], norm["amount"]),
         )
         conn.commit()
 
     flash("Financial entry saved.", "success")
     return redirect(url_for("dashboard"))
+
+
+@app.route("/api/voice-expense/parse", methods=["POST"])
+@login_required
+def voice_expense_parse():
+    audio_file = request.files.get("audio")
+    if not audio_file or not audio_file.filename:
+        return jsonify({"error": "Please record or upload an audio clip."}), 400
+
+    ext = os.path.splitext(audio_file.filename.lower())[1]
+    if ext and ext not in ALLOWED_AUDIO_EXTS:
+        return jsonify({"error": f"Unsupported audio format ({ext})."}), 400
+
+    raw_bytes = audio_file.read()
+    if not raw_bytes:
+        return jsonify({"error": "Recorded audio is empty. Please try speaking again."}), 400
+    if len(raw_bytes) > 10 * 1024 * 1024:
+        return jsonify({"error": "Audio file exceeds 10 MB limit."}), 400
+
+    lang = (request.form.get("language_code") or "auto").strip()
+    stt = transcribe_voice_audio(raw_bytes, audio_file.filename, audio_file.mimetype or "", lang)
+    if not stt.get("ok"):
+        return jsonify({"error": stt.get("error", "Transcription failed.")}), 422
+
+    draft = parse_expense_from_transcript(stt["transcript"], stt.get("language_code"))
+    return jsonify({"transcription": stt, "draft": draft})
+
+
+@app.route("/api/voice-expense/confirm", methods=["POST"])
+@login_required
+def voice_expense_confirm():
+    payload = request.get_json(silent=True) or {}
+    raw_title = str(payload.get("description") or payload.get("title") or "").strip()
+    raw_category = str(payload.get("category") or "General").strip()
+    raw_type = str(payload.get("tx_type") or "expense").strip().lower()
+    raw_date = str(payload.get("date") or "").strip()
+
+    try:
+        amount = float(payload.get("amount"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "A valid positive amount is required before saving."}), 400
+
+    if not raw_title or amount <= 0:
+        return jsonify({"error": "Description and a positive amount are required."}), 400
+
+    if raw_type not in {"expense", "essential", "income"}:
+        raw_type = "expense"
+
+    norm = normalize_parsed_item(
+        {
+            "title": raw_title,
+            "category": raw_category or "General",
+            "tx_type": raw_type,
+            "amount": amount,
+        }
+    )
+    tx_date = _normalize_tx_date(raw_date)
+
+    with get_db_connection() as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO transactions (user_id, title, category, tx_type, amount, tx_date)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                session["user_id"],
+                norm["title"],
+                norm["category"],
+                norm["tx_type"],
+                norm["amount"],
+                tx_date,
+            ),
+        )
+        conn.commit()
+        ctx = compute_financial_context(conn, session["user_id"])
+
+    return jsonify(
+        {
+            "saved": True,
+            "tx_id": cur.lastrowid,
+            "transaction": {
+                "title": norm["title"],
+                "category": norm["category"],
+                "tx_type": norm["tx_type"],
+                "amount": norm["amount"],
+                "tx_date": tx_date,
+            },
+            "context": ctx,
+        }
+    )
 
 
 @app.route("/api/before-you-buy", methods=["POST"])
@@ -378,6 +724,7 @@ def before_you_buy():
 
     with get_db_connection() as conn:
         ctx = compute_financial_context(conn, session["user_id"])
+        lang = _current_user_language(conn, session["user_id"])
         result = evaluate_purchase_with_prism(item_name, price, ctx)
 
         probs = result["probabilities"]
@@ -403,7 +750,7 @@ def before_you_buy():
 
         history = conn.execute(
             """
-            SELECT item_name, price, wait_prob, buy_now_prob, avoid_prob, recommendation, source, created_at
+            SELECT item_name, price, wait_prob, buy_now_prob, avoid_prob, recommendation, reasoning, source, created_at
             FROM purchase_evaluations
             WHERE user_id = ?
             ORDER BY eval_id DESC
@@ -412,12 +759,20 @@ def before_you_buy():
             (session["user_id"],),
         ).fetchall()
 
+    translated_result = dict(result)
+    if lang != "English":
+        translated_result = translate_fields(translated_result, ["reasoning"], lang)
+        translated_result["recommendation_label"] = translate_text(
+            str(result.get("recommendation") or ""), lang
+        )
+
     return jsonify(
         {
             "item_name": item_name,
             "price": price,
+            "language": lang,
             "context": ctx,
-            "evaluation": result,
+            "evaluation": translated_result,
             "history": [dict(r) for r in history],
         }
     )
@@ -442,67 +797,262 @@ def analyze_document_route():
     report = analyze_document(file.filename, file.mimetype or "", raw_bytes)
 
     with get_db_connection() as conn:
-        conn.execute(
-            """
-            INSERT INTO document_analyses
-                (user_id, filename, total_spend, leakage_total, category_json, recurring_json, highlights_json, source)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                session["user_id"],
-                report["filename"],
-                report["total_spend"],
-                report["leakage_total"],
-                json.dumps(report["category_breakdown"]),
-                json.dumps(report["recurring_items"]),
-                json.dumps(report["highlights"]),
-                report["source"],
-            ),
+        ctx_before = compute_financial_context(conn, session["user_id"])
+        lang = _current_user_language(conn, session["user_id"])
+
+        imported_count = 0
+        updated_count = 0
+        skipped_duplicates = 0
+        recomputed_leakage = 0.0
+
+        for raw_item in report.get("items", []):
+            item = normalize_parsed_item(raw_item)
+            amount = item["amount"]
+            if amount <= 0:
+                continue
+
+            title = item["title"]
+            category = item["category"]
+            tx_type = item["tx_type"]
+
+            if tx_type == "expense" and category.lower() in DISCRETIONARY_CATEGORIES:
+                recomputed_leakage += amount
+
+            if not import_to_tx:
+                continue
+
+            exact_dup = conn.execute(
+                """
+                SELECT tx_id FROM transactions
+                WHERE user_id = ?
+                  AND LOWER(title) = LOWER(?)
+                  AND tx_type = ?
+                  AND ABS(amount - ?) < 0.01
+                  AND DATE(tx_date) = DATE('now')
+                LIMIT 1
+                """,
+                (session["user_id"], title, tx_type, amount),
+            ).fetchone()
+
+            if exact_dup:
+                skipped_duplicates += 1
+                continue
+
+            conn.execute(
+                """
+                INSERT INTO transactions (user_id, title, category, tx_type, amount)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (session["user_id"], title, category, tx_type, amount),
+            )
+            imported_count += 1
+
+        effective_leakage = (
+            float(report.get("leakage_total") or 0.0)
+            if float(report.get("leakage_total") or 0.0) > 0
+            else round(recomputed_leakage, 2)
         )
 
-        if import_to_tx:
-            for item in report["items"]:
-                if item["amount"] > 0:
-                    tx_type = (
-                        "essential"
-                        if item["category"] in {"Utilities & Bills", "Groceries"}
-                        else "expense"
-                    )
-                    conn.execute(
-                        """
-                        INSERT INTO transactions (user_id, title, category, tx_type, amount)
-                        VALUES (?, ?, ?, ?, ?)
-                        """,
-                        (
-                            session["user_id"],
-                            item["title"],
-                            item["category"],
-                            tx_type,
-                            item["amount"],
-                        ),
-                    )
+        dup_scan = conn.execute(
+            """
+            SELECT doc_id FROM document_analyses
+            WHERE user_id = ?
+              AND LOWER(filename) = LOWER(?)
+              AND ABS(total_spend - ?) < 0.01
+              AND source = ?
+              AND DATE(created_at) = DATE('now')
+            LIMIT 1
+            """,
+            (session["user_id"], report["filename"], report["total_spend"], report["source"]),
+        ).fetchone()
+        duplicate_scan = dup_scan is not None
+
+        if not duplicate_scan:
+            conn.execute(
+                """
+                INSERT INTO document_analyses
+                    (user_id, filename, total_spend, leakage_total, category_json, recurring_json, highlights_json, source)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    session["user_id"],
+                    report["filename"],
+                    report["total_spend"],
+                    effective_leakage,
+                    json.dumps(report["category_breakdown"]),
+                    json.dumps(report["recurring_items"]),
+                    json.dumps(report["highlights"]),
+                    report["source"],
+                ),
+            )
 
         conn.commit()
-        ctx = compute_financial_context(conn, session["user_id"])
+        ctx_after = compute_financial_context(conn, session["user_id"])
+        recent_docs = fetch_recent_documents(conn, session["user_id"], limit=5)
 
-        recent_docs = conn.execute(
-            """
-            SELECT doc_id, filename, total_spend, leakage_total, source, created_at
-            FROM document_analyses
-            WHERE user_id = ?
-            ORDER BY doc_id DESC
-            LIMIT 5
-            """,
-            (session["user_id"],),
-        ).fetchall()
+    buffer_delta = round(ctx_after["available_budget"] - ctx_before["available_budget"], 2)
+
+    translated_report = dict(report)
+    if lang != "English":
+        highlights = report.get("highlights") or []
+        translated_report["highlights"] = [translate_text(h, lang) for h in highlights]
 
     return jsonify(
         {
-            "report": report,
-            "context": ctx,
-            "recent_documents": [dict(r) for r in recent_docs],
+            "report": translated_report,
+            "language": lang,
+            "context": ctx_after,
+            "imported_count": imported_count,
+            "updated_count": updated_count,
+            "skipped_duplicates": skipped_duplicates,
+            "duplicate_scan": duplicate_scan,
+            "recomputed_leakage": round(recomputed_leakage, 2),
+            "buffer_delta": buffer_delta,
+            "recent_documents": recent_docs,
         }
     )
+
+
+@app.route("/api/documents/clear-history", methods=["POST"])
+@login_required
+def clear_document_history():
+    user_id = session["user_id"]
+    with get_db_connection() as conn:
+        cur = conn.execute(
+            "DELETE FROM document_analyses WHERE user_id = ?",
+            (user_id,),
+        )
+        conn.commit()
+        ctx = compute_financial_context(conn, user_id)
+
+    return jsonify(
+        {
+            "deleted_count": cur.rowcount,
+            "recent_documents": [],
+            "context": ctx,
+        }
+    )
+
+
+@app.route("/api/savings-coach", methods=["POST"])
+@login_required
+def savings_coach_route():
+    with get_db_connection() as conn:
+        ctx = compute_financial_context(conn, session["user_id"])
+        lang = _current_user_language(conn, session["user_id"])
+
+    coaching = generate_savings_coaching(ctx)
+
+    if lang != "English":
+        coaching = translate_fields(coaching, ["message", "recurring_overlap_note"], lang)
+        coaching["recommendations"] = [
+            {
+                **translate_fields(rec, ["title", "action", "reason"], lang),
+                "category_label": translate_text(str(rec.get("category") or ""), lang),
+            }
+            for rec in (coaching.get("recommendations") or [])
+        ]
+
+    return jsonify(
+        {
+            "language": lang,
+            "context": ctx,
+            "coaching": coaching,
+        }
+    )
+
+
+@app.route("/api/savings-reminder", methods=["GET"])
+@login_required
+def get_savings_reminder_route():
+    client_date = request.args.get("client_date")
+    with get_db_connection() as conn:
+        reminder = get_savings_reminder(conn, session["user_id"], client_date=client_date)
+    return jsonify({"reminder": reminder})
+
+
+@app.route("/api/savings-reminder", methods=["POST"])
+@login_required
+def save_savings_reminder_route():
+    payload = request.get_json(silent=True) or request.form
+    is_enabled = payload.get("is_enabled")
+    if isinstance(is_enabled, str):
+        is_enabled = is_enabled.strip().lower() in {"1", "true", "yes", "on"}
+
+    try:
+        with get_db_connection() as conn:
+            reminder = save_savings_reminder(
+                conn,
+                session["user_id"],
+                reminder_time=payload.get("reminder_time", ""),
+                start_amount=payload.get("start_amount"),
+                daily_increment=payload.get("daily_increment"),
+                is_enabled=is_enabled,
+                client_date=payload.get("client_date"),
+                client_time=payload.get("client_time"),
+            )
+        return jsonify({"reminder": reminder})
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+
+
+@app.route("/api/savings-reminder/toggle", methods=["POST"])
+@login_required
+def toggle_savings_reminder_route():
+    payload = request.get_json(silent=True) or {}
+    raw_enabled = payload.get("is_enabled")
+    if isinstance(raw_enabled, str):
+        is_enabled = raw_enabled.strip().lower() in {"1", "true", "yes", "on"}
+    else:
+        is_enabled = bool(raw_enabled)
+
+    with get_db_connection() as conn:
+        reminder = set_savings_reminder_enabled(
+            conn,
+            session["user_id"],
+            is_enabled=is_enabled,
+            client_date=payload.get("client_date"),
+        )
+    return jsonify({"reminder": reminder})
+
+
+@app.route("/api/savings-reminder/trigger", methods=["POST"])
+@login_required
+def trigger_savings_reminder_route():
+    payload = request.get_json(silent=True) or {}
+    with get_db_connection() as conn:
+        reminder = mark_savings_reminder_triggered(
+            conn,
+            session["user_id"],
+            client_date=payload.get("client_date"),
+        )
+    return jsonify({"reminder": reminder})
+
+
+@app.route("/api/savings-reminder/mark-saved", methods=["POST"])
+@login_required
+def mark_savings_reminder_saved_route():
+    payload = request.get_json(silent=True) or {}
+    with get_db_connection() as conn:
+        reminder = mark_savings_reminder_saved_today(
+            conn,
+            session["user_id"],
+            client_date=payload.get("client_date"),
+        )
+    return jsonify({"reminder": reminder})
+
+
+@app.route("/api/savings-reminder/reset", methods=["POST"])
+@login_required
+def reset_savings_reminder_route():
+    payload = request.get_json(silent=True) or {}
+    with get_db_connection() as conn:
+        reminder = reset_savings_reminder(
+            conn,
+            session["user_id"],
+            client_date=payload.get("client_date"),
+        )
+    return jsonify({"reminder": reminder})
 
 
 @app.route("/logout")
