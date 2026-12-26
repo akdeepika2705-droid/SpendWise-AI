@@ -1,6 +1,5 @@
 import json
 import os
-import re
 import requests
 
 
@@ -38,6 +37,45 @@ def compute_financial_context(conn, user_id: int) -> dict:
         0.0, effective_income - essential_expenses - savings_goal - discretionary_spent
     )
 
+    cat_rows = conn.execute(
+        """
+        SELECT category, COALESCE(SUM(amount), 0) AS total
+        FROM transactions
+        WHERE user_id = ?
+          AND strftime('%Y-%m', tx_date) = strftime('%Y-%m', 'now')
+          AND tx_type IN ('essential', 'expense')
+        GROUP BY category
+        ORDER BY total DESC
+        """,
+        (user_id,),
+    ).fetchall()
+
+    category_totals = [
+        {"category": r["category"], "amount": round(float(r["total"]), 2)}
+        for r in cat_rows
+    ]
+
+    latest_doc = conn.execute(
+        """
+        SELECT recurring_json
+        FROM document_analyses
+        WHERE user_id = ?
+        ORDER BY doc_id DESC
+        LIMIT 1
+        """,
+        (user_id,),
+    ).fetchone()
+
+    recurring_total = 0.0
+    if latest_doc and latest_doc["recurring_json"]:
+        try:
+            rec_items = json.loads(latest_doc["recurring_json"])
+            recurring_total = round(
+                sum(float(x.get("amount", 0) or 0) for x in rec_items), 2
+            )
+        except (ValueError, TypeError):
+            recurring_total = 0.0
+
     return {
         "monthly_income": round(effective_income, 2),
         "essential_expenses": round(essential_expenses, 2),
@@ -45,6 +83,8 @@ def compute_financial_context(conn, user_id: int) -> dict:
         "savings_goal": round(savings_goal, 2),
         "available_budget": round(available_budget, 2),
         "preferred_language": language,
+        "category_totals": category_totals,
+        "recurring_total": recurring_total,
     }
 
 
@@ -60,6 +100,25 @@ def _normalize_probs(wait_p: float, buy_p: float, avoid_p: float) -> dict:
     b = round((buy_p / total) * 100, 1)
     a = round(100.0 - w - b, 1)
     return {"wait": w, "buy_now": b, "avoid": max(0.0, a)}
+
+
+def _extract_json_object(text: str) -> dict | None:
+    if not text:
+        return None
+    decoder = json.JSONDecoder()
+    idx = 0
+    while True:
+        start = text.find("{", idx)
+        if start == -1:
+            return None
+        try:
+            obj, _ = decoder.raw_decode(text[start:])
+            if isinstance(obj, dict):
+                return obj
+        except json.JSONDecodeError:
+            pass
+        idx = start + 1
+    return None
 
 
 def _fallback_evaluation(item_name: str, price: float, ctx: dict) -> dict:
@@ -99,53 +158,60 @@ def _fallback_evaluation(item_name: str, price: float, ctx: dict) -> dict:
 def evaluate_purchase_with_prism(item_name: str, price: float, ctx: dict) -> dict:
     api_key = os.getenv("SARVAM_API_KEY", "").strip()
     url = os.getenv("SARVAM_PRISM_URL", "https://api.sarvam.ai/v1/chat/completions").strip()
-    model = os.getenv("SARVAM_PRISM_MODEL", "sarvam-m").strip()
+    model = os.getenv("SARVAM_PRISM_MODEL", "sarvam-105b").strip()
 
     if not api_key:
+        print("[Sarvam Prism] Missing SARVAM_API_KEY; using local fallback.")
         return _fallback_evaluation(item_name, price, ctx)
 
     system_prompt = (
-        "You are Sarvam Prism, a strict personal finance decision evaluator. "
-        "Evaluate an intended purchase against the user's budget, essential expenses, "
-        "and savings commitment. Respond ONLY with valid JSON in this exact schema: "
-        '{"wait": number, "buy_now": number, "avoid": number, '
-        '"recommendation": "Wait|Buy now|Avoid", "reasoning": "short 1-2 sentence explanation"}'
+        "Return ONLY valid JSON with no markdown or extra text: "
+        '{"wait":0-100,"buy_now":0-100,"avoid":0-100,'
+        '"recommendation":"Wait|Buy now|Avoid","reasoning":"1 short sentence"}'
     )
-    user_prompt = json.dumps(
-        {
-            "intended_purchase": item_name,
-            "price_inr": price,
-            "financial_context": ctx,
-        }
+    compact_ctx = {
+        "income": ctx.get("monthly_income"),
+        "essential": ctx.get("essential_expenses"),
+        "discretionary": ctx.get("discretionary_spent"),
+        "savings_goal": ctx.get("savings_goal"),
+        "available_budget": ctx.get("available_budget"),
+    }
+    user_prompt = (
+        f"Item: {item_name}, Price: INR {price}, Context: {json.dumps(compact_ctx)}"
     )
 
     try:
         resp = requests.post(
             url,
             headers={
+                "api-subscription-key": api_key,
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
             },
             json={
                 "model": model,
                 "temperature": 0.2,
+                "max_tokens": 2500,
                 "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
                 ],
             },
-            timeout=15,
+            timeout=35,
         )
         resp.raise_for_status()
         data = resp.json()
 
-        content = (
-            data.get("choices", [{}])[0]
-            .get("message", {})
-            .get("content", "")
-        )
-        match = re.search(r"\{.*\}", content, re.DOTALL)
-        parsed = json.loads(match.group(0) if match else content)
+        choice = data.get("choices", [{}])[0]
+        message = choice.get("message", {})
+        content = (message.get("content") or "").strip()
+        reasoning_fallback = (message.get("reasoning_content") or "").strip()
+
+        parsed = _extract_json_object(content) or _extract_json_object(reasoning_fallback)
+        if not parsed:
+            raise ValueError(
+                f"No JSON object found in Sarvam response (finish_reason={choice.get('finish_reason')})"
+            )
 
         probs = _normalize_probs(
             parsed.get("wait", 70),
@@ -166,5 +232,6 @@ def evaluate_purchase_with_prism(item_name: str, price: float, ctx: dict) -> dic
             or "Evaluated against your monthly budget.",
             "source": "sarvam_prism",
         }
-    except Exception:
+    except Exception as err:
+        print(f"[Sarvam Prism fallback] {type(err).__name__}: {err}")
         return _fallback_evaluation(item_name, price, ctx)
