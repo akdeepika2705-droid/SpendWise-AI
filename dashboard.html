@@ -1,273 +1,1783 @@
 {% extends "base.html" %}
 {% block title %}Dashboard | SpendWise AI{% endblock %}
+{% block main_class %}container-fluid px-0 pb-5{% endblock %}
+
+{% block head_extra %}
+<style>
+  html, body {
+    overflow-x: hidden;
+  }
+
+  .sw-max-container {
+    max-width: 1360px;
+    margin: 0 auto;
+  }
+
+  .sw-section-anchor {
+    scroll-margin-top: 96px;
+  }
+
+  /* Sticky soft welcome header */
+  .sw-welcome-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background: rgba(240, 236, 250, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+  }
+
+  .sw-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #F5CE5E 0%, #FF9B71 55%, #D88CF8 100%);
+    color: #FFFFFF;
+    font-family: var(--sw-font-display);
+    font-weight: 800;
+    font-size: 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 5px 14px rgba(185, 106, 230, 0.24);
+    flex-shrink: 0;
+  }
+
+  .sw-nav-strip {
+    display: flex;
+    align-items: center;
+    gap: 0.28rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .sw-nav-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sw-nav-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.36rem 0.78rem;
+    border-radius: 999px;
+    font-size: 0.79rem;
+    font-weight: 600;
+    color: var(--sw-ink-2);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .sw-nav-chip:hover,
+  .sw-nav-chip.active {
+    background-color: #FFFFFF;
+    color: var(--sw-ink);
+    box-shadow: var(--sw-shadow-sm);
+  }
+
+  .sw-lang-pill {
+    background-color: #FFFFFF;
+    border: 1px solid var(--sw-border);
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.79rem;
+    padding: 0.36rem 1.9rem 0.36rem 0.8rem;
+    box-shadow: var(--sw-shadow-sm);
+  }
+
+  .sw-bell-dot {
+    position: absolute;
+    top: 8px;
+    right: 9px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--sw-peach);
+    border: 1.5px solid #FFFFFF;
+  }
+
+  /* Overview KPI cards */
+  .sw-kpi-card {
+    background: #FFFFFF;
+    border-radius: 26px;
+    box-shadow: var(--sw-shadow);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+  }
+
+  .sw-kpi-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+  }
+
+  .sw-bg-lav { background-color: var(--sw-lavender-soft); color: var(--sw-lavender-deep); }
+  .sw-bg-blue { background-color: var(--sw-blue-soft); color: var(--sw-blue-deep); }
+  .sw-bg-lime { background-color: var(--sw-lime-soft); color: var(--sw-lime-deep); }
+  .sw-bg-gold { background-color: var(--sw-gold-soft); color: var(--sw-gold-deep); }
+  .sw-bg-peach { background-color: var(--sw-peach-soft); color: #D94F2A; }
+  .sw-bg-soft { background-color: var(--sw-surface-alt); color: var(--sw-ink-2); }
+
+  /* Reference signature pill tabs */
+  .sw-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    padding: 0.38rem 0.82rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.14s ease, background-color 0.15s ease;
+    white-space: nowrap;
+  }
+  .sw-filter-pill:active { transform: scale(0.97); }
+  .sw-filter-pill-lav { background-color: var(--sw-lavender-soft); color: var(--sw-ink); }
+  .sw-filter-pill-lav.active { background-color: var(--sw-lavender); color: #FFFFFF; }
+  .sw-filter-pill-blue { background-color: var(--sw-blue-soft); color: var(--sw-blue-deep); }
+  .sw-filter-pill-blue.active { background-color: var(--sw-blue); color: #FFFFFF; }
+  .sw-filter-pill-lime { background-color: var(--sw-lime-soft); color: var(--sw-lime-deep); }
+  .sw-filter-pill-lime.active { background-color: var(--sw-lime); color: var(--sw-ink); }
+  .sw-filter-pill-dark { background-color: var(--sw-surface-alt); color: var(--sw-ink-2); }
+  .sw-filter-pill-dark.active { background-color: var(--sw-ink); color: #FFFFFF; }
+
+  /* Sunburst medallion */
+  .sw-sunburst {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from 0deg, #FCE9A8 0deg 18deg, #F6D773 18deg 36deg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 6px 16px rgba(245, 206, 94, 0.3);
+  }
+  .sw-sunburst-core {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #FFCC3D 0%, #EA9E0D 100%);
+    color: #FFFFFF;
+    font-size: 1.2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid #FFF8E1;
+  }
+
+  .sw-inner-panel {
+    background-color: var(--sw-surface-alt);
+    border-radius: 20px;
+    border: 1px solid rgba(21, 21, 28, 0.045);
+  }
+
+  .sw-badge-circle {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    margin: 0 auto 0.4rem;
+  }
+  .sw-badge-locked {
+    opacity: 0.38;
+    filter: grayscale(0.8);
+  }
+
+  .sw-trophy-card {
+    background: linear-gradient(135deg, #FBF7EC 0%, #F7F1DA 100%);
+    border-radius: 20px;
+    border: 1px solid rgba(245, 206, 94, 0.3);
+  }
+
+  /* Hatched pastel bars */
+  .sw-hatch-track {
+    position: relative;
+    height: 18px;
+    border-radius: 7px;
+    overflow: hidden;
+    background: repeating-linear-gradient(-45deg, #F1F2F6, #F1F2F6 4px, #E4E6EE 4px, #E4E6EE 6px);
+  }
+  .sw-hatch-fill {
+    height: 100%;
+    border-radius: 7px;
+    transition: width 0.4s ease;
+  }
+  .sw-hatch-0 { background-color: #93E15E; }
+  .sw-hatch-1 { background-color: #D88CF8; }
+  .sw-hatch-2 { background-color: #9CBDF9; }
+  .sw-hatch-3 { background-color: #FFB08E; }
+  .sw-hatch-4 { background-color: #F5CE5E; }
+  .sw-hatch-5 { background-color: #7AD6CC; }
+  .sw-hatch-6 { background-color: #B4A2F8; }
+  .sw-hatch-7 { background-color: #A0AEC0; }
+
+  .sw-cat-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .sw-cat-dot-0 { background-color: #93E15E; }
+  .sw-cat-dot-1 { background-color: #D88CF8; }
+  .sw-cat-dot-2 { background-color: #9CBDF9; }
+  .sw-cat-dot-3 { background-color: #FFB08E; }
+  .sw-cat-dot-4 { background-color: #F5CE5E; }
+  .sw-cat-dot-5 { background-color: #7AD6CC; }
+  .sw-cat-dot-6 { background-color: #B4A2F8; }
+  .sw-cat-dot-7 { background-color: #A0AEC0; }
+
+  .sw-mascot-thumb {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+    flex-shrink: 0;
+  }
+
+  .sw-legend-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .sw-swatch-actual { background-color: #9CBDF9; }
+  .sw-swatch-projected { background-color: #D88CF8; }
+  .sw-swatch-goal { background-color: #8BE05C; }
+
+  .sw-proj-pill {
+    border-radius: 18px;
+    padding: 0.65rem 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .sw-pct-pill-coral {
+    background-color: var(--sw-peach);
+    color: #FFFFFF;
+    font-size: 0.68rem;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 0.2rem 0.5rem;
+  }
+  .sw-pct-pill-lime {
+    background-color: var(--sw-lime);
+    color: var(--sw-ink);
+    font-size: 0.68rem;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 0.2rem 0.5rem;
+  }
+
+  .sw-zone-safe { color: #3D9121; }
+  .sw-zone-watch { color: #C23C1A; }
+
+  /* Verdict badges with clear visual hierarchy */
+  .sw-verdict-buy {
+    background-color: var(--sw-lime-soft) !important;
+    color: #2A7014 !important;
+    font-weight: 700;
+    font-size: 0.72rem;
+    border-radius: 999px;
+    padding: 0.34rem 0.7rem;
+  }
+  .sw-verdict-wait {
+    background-color: var(--sw-gold-soft) !important;
+    color: #8A6104 !important;
+    font-weight: 700;
+    font-size: 0.72rem;
+    border-radius: 999px;
+    padding: 0.34rem 0.7rem;
+  }
+  .sw-verdict-avoid {
+    background-color: var(--sw-peach-soft) !important;
+    color: #C23C1A !important;
+    font-weight: 700;
+    font-size: 0.72rem;
+    border-radius: 999px;
+    padding: 0.34rem 0.7rem;
+  }
+
+  .sw-ai-badge {
+    background-color: var(--sw-lime-soft) !important;
+    color: #2A7014 !important;
+    font-weight: 700;
+    font-size: 0.68rem;
+    border-radius: 999px;
+    padding: 0.28rem 0.6rem;
+    white-space: nowrap;
+  }
+  .sw-fallback-badge {
+    background-color: var(--sw-surface-alt) !important;
+    color: var(--sw-ink-2) !important;
+    font-weight: 600;
+    font-size: 0.68rem;
+    border-radius: 999px;
+    padding: 0.28rem 0.6rem;
+    white-space: nowrap;
+  }
+
+  .sw-dropzone {
+    background-color: var(--sw-surface-alt);
+    border: 1.5px dashed rgba(185, 106, 230, 0.45);
+    border-radius: 18px;
+    padding: 0.9rem;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+  }
+  .sw-dropzone:hover {
+    background-color: var(--sw-lavender-soft);
+    border-color: var(--sw-lavender-deep);
+  }
+
+  .sw-prob-track {
+    display: flex;
+    height: 11px;
+    border-radius: 999px;
+    overflow: hidden;
+    background-color: var(--sw-surface-alt);
+    gap: 3px;
+  }
+  .sw-prob-seg {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+  .sw-prob-wait { background-color: var(--sw-gold); }
+  .sw-prob-buy { background-color: var(--sw-lime); }
+  .sw-prob-avoid { background-color: var(--sw-peach); }
+
+  .sw-doughnut-wrap {
+    position: relative;
+    height: 165px;
+    width: 100%;
+  }
+  .sw-doughnut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .sw-coach-banner {
+    background: linear-gradient(135deg, #F5E8FE 0%, #EAF2FE 55%, #ECF8E5 100%);
+    border: 1px solid rgba(185, 106, 230, 0.2);
+    border-radius: 20px;
+  }
+
+  .sw-rec-card {
+    background-color: var(--sw-surface-alt);
+    border: 1px solid var(--sw-border);
+    border-radius: 16px;
+  }
+
+  .sw-chart-box {
+    position: relative;
+    height: 200px;
+    width: 100%;
+  }
+
+  .sw-metric-tile {
+    background-color: var(--sw-surface-alt);
+    border: 1px solid var(--sw-border);
+    border-radius: 16px;
+  }
+  .sw-leak-tile {
+    background-color: var(--sw-lavender-soft);
+    border: 1px solid rgba(185, 106, 230, 0.22);
+    border-radius: 16px;
+  }
+
+  .sw-xp-bar {
+    height: 8px;
+    border-radius: 999px;
+    background-color: var(--sw-surface-alt);
+    overflow: hidden;
+  }
+  .sw-xp-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #8BE05C 0%, #5AC436 100%);
+    width: 0%;
+    transition: width 0.45s ease;
+  }
+
+  .sw-cat-scroll {
+    max-height: 195px;
+    overflow-y: auto;
+  }
+
+  .sw-eval-reason {
+    font-size: 0.74rem;
+    color: var(--sw-muted);
+    max-width: 280px;
+  }
+
+  .sw-rec-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #FFFFFF;
+    display: inline-block;
+  }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h3 class="fw-bold mb-0">Welcome, {{ full_name }}</h3>
-    <p class="text-muted small mb-0">
-      Language: {{ language }} | Savings Goal: ₹{{ "%.0f"|format(savings_goal) }}/mo |
-      Available Buffer: <strong id="availableBufferText">₹{{ "%.0f"|format(ctx.available_budget) }}</strong>
-    </p>
-  </div>
-  <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">Logout</a>
-</div>
+{% set total_spent = (ctx.essential_expenses or 0) + (ctx.discretionary_spent or 0) %}
+{% set cash_balance = month_forecast.cash_balance %}
+{% set spendable_buffer = (ctx.available_budget or 0) %}
+{% set goal_amount = (ctx.savings_goal or 0) %}
+{% set goal_base = goal_amount if goal_amount > 0 else 1 %}
+{% set saved_so_far = (savings_reminder.total_saved or 0) %}
+{% set goal_pct = [100, ((saved_so_far / goal_base) * 100)|round(0)|int]|min %}
+{% set inc_base = (ctx.monthly_income or 0) if (ctx.monthly_income or 0) > 0 else 1 %}
+{% set spend_pct = [100, ((total_spent / inc_base) * 100)|round(0)|int]|min %}
+{% set xp_total = ((saved_so_far / 10)|int * 10) + ((savings_reminder.day_number - 1) * 50) + (gamification_stats.doc_count * 40) + (gamification_stats.eval_count * 25) + (gamification_stats.tx_count * 10) %}
+{% set user_level = 1 + (xp_total // 250) %}
+{% set xp_in_level = xp_total % 250 %}
+{% set xp_to_next = 250 - xp_in_level %}
+{% set level_progress = ((xp_in_level / 250) * 100)|round(0)|int %}
+{% set is_safe_zone = spendable_buffer >= (goal_amount * 0.25) %}
+{% set badge_saved = saved_so_far > 0 %}
+{% set badge_scanner = gamification_stats.doc_count > 0 %}
+{% set badge_buyer = gamification_stats.eval_count > 0 %}
 
-<div class="row g-4">
-  <!-- Left Column: Monthly Context & Scan and Understand -->
-  <div class="col-lg-5">
-    <!-- Monthly Context Snapshot & Quick Entry -->
-    <div class="card border-0 shadow-sm mb-4">
-      <div class="card-body">
-        <h6 class="fw-bold mb-3">Monthly Context Snapshot</h6>
-        <ul class="list-group list-group-flush small mb-3">
-          <li class="list-group-item d-flex justify-content-between px-0">
-            <span>Income / Salary</span>
-            <strong id="ctxIncome">₹{{ "%.0f"|format(ctx.monthly_income) }}</strong>
-          </li>
-          <li class="list-group-item d-flex justify-content-between px-0">
-            <span>Essential Expenses</span>
-            <strong id="ctxEssential">₹{{ "%.0f"|format(ctx.essential_expenses) }}</strong>
-          </li>
-          <li class="list-group-item d-flex justify-content-between px-0">
-            <span>Discretionary Spent</span>
-            <strong id="ctxExpense">₹{{ "%.0f"|format(ctx.discretionary_spent) }}</strong>
-          </li>
-          <li class="list-group-item d-flex justify-content-between px-0">
-            <span>Savings Commitment</span>
-            <strong id="ctxGoal">₹{{ "%.0f"|format(ctx.savings_goal) }}</strong>
-          </li>
-        </ul>
+<!-- 1. WELCOME HEADER -->
+<header class="sw-welcome-bar px-3 px-md-4 py-3 mb-4">
+  <div class="sw-max-container">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <div class="sw-avatar" aria-hidden="true">{{ (full_name or 'S')[0]|upper }}</div>
+        <div class="min-w-0">
+          <div class="d-flex align-items-center gap-2">
+            <h5 class="sw-display fw-bold mb-0 fs-5 text-truncate">Hey, {{ full_name }} 👋</h5>
+            <span class="badge rounded-pill sw-bg-lav d-none d-sm-inline-flex" style="font-size: 0.68rem;">
+              Lvl {{ user_level }}
+            </span>
+          </div>
+          <div class="small text-muted d-none d-sm-block">SpendWise AI · Personal Finance Command Center</div>
+        </div>
+      </div>
 
-        <form method="POST" action="{{ url_for('quick_add_transaction') }}" class="row g-2">
-          <div class="col-6">
-            <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g., Rent / Salary" required />
-          </div>
-          <div class="col-3">
-            <input type="number" name="amount" class="form-control form-control-sm" placeholder="₹" min="1" step="0.01" required />
-          </div>
-          <div class="col-3">
-            <select name="tx_type" class="form-select form-select-sm">
-              <option value="essential">Essential</option>
-              <option value="expense">Expense</option>
-              <option value="income">Income</option>
-            </select>
-          </div>
-          <div class="col-12">
-            <button class="btn btn-outline-primary btn-sm w-100" type="submit">Add Entry</button>
-          </div>
-        </form>
+      <div class="d-flex align-items-center gap-2">
+        <a href="#quick-add" class="sw-circle-btn" style="width: 38px; height: 38px;" title="Quick add expense" aria-label="Quick add expense">
+          <i class="bi bi-plus-lg"></i>
+        </a>
+        <a href="#reminder" class="sw-circle-btn position-relative" style="width: 38px; height: 38px;" title="Daily reminder & bills" aria-label="Daily reminder and bills">
+          <i class="bi bi-bell"></i>
+          {% if savings_reminder.is_enabled and not savings_reminder.already_saved_today %}
+            <span class="sw-bell-dot" id="headerBellDot"></span>
+          {% else %}
+            <span class="sw-bell-dot d-none" id="headerBellDot"></span>
+          {% endif %}
+        </a>
+        <select id="preferredLanguageSelect" class="form-select form-select-sm sw-lang-pill w-auto" aria-label="Preferred language">
+          {% for lang_opt in supported_languages or ['English','Tamil','Hindi','Telugu','Kannada','Malayalam','Bengali','Gujarati','Marathi','Odia','Punjabi'] %}
+            <option value="{{ lang_opt }}" {{ 'selected' if lang_opt == language else '' }}>{{ lang_opt }}</option>
+          {% endfor %}
+        </select>
+        <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm px-3">Logout</a>
       </div>
     </div>
 
-    <!-- Scan and Understand – Smart Document Analyzer -->
-    <div class="card border-0 shadow-sm mb-4">
-      <div class="card-body p-4">
-        <h5 class="fw-bold mb-1">Scan and Understand</h5>
-        <p class="text-muted small mb-3">
-          Upload receipts, bills, CSVs, or TXT statements to extract categories, recurring costs, and spending leaks.
-        </p>
+    <nav class="sw-nav-strip mt-2" aria-label="Dashboard sections">
+      <a href="#overview" class="sw-nav-chip active">Overview</a>
+      <a href="#gamified" class="sw-nav-chip">Rewards</a>
+      <a href="#forecast" class="sw-nav-chip">Forecast</a>
+      <a href="#analysis" class="sw-nav-chip">Spending</a>
+      <a href="#quick-add" class="sw-nav-chip">Quick Add</a>
+      <a href="#scanner" class="sw-nav-chip">Scan</a>
+      <a href="#bills" class="sw-nav-chip">Bills</a>
+      <a href="#evaluator" class="sw-nav-chip">Evaluator</a>
+      <a href="#coach" class="sw-nav-chip">Coach</a>
+      <a href="#reminder" class="sw-nav-chip">Challenge</a>
+    </nav>
+  </div>
+</header>
 
-        <form id="docAnalyzeForm" enctype="multipart/form-data">
-          <div class="mb-2">
-            <input
-              type="file"
-              id="documentFile"
-              name="document"
-              class="form-control form-control-sm"
-              accept=".png,.jpg,.jpeg,.webp,.pdf,.csv,.txt"
-              required
-            />
-          </div>
-          <div class="form-check mb-3">
-            <input
-              class="form-check-input"
-              type="checkbox"
-              id="importTransactions"
-              name="import_transactions"
-              value="true"
-              checked
-            />
-            <label class="form-check-label small" for="importTransactions">
-              Add extracted items to monthly transactions
-            </label>
-          </div>
-          <button type="submit" id="docSubmitBtn" class="btn btn-dark btn-sm w-100">
-            Analyze Document
-          </button>
-        </form>
+<div class="sw-max-container px-3 px-md-4">
+  <!-- 2. FINANCIAL OVERVIEW ROW (Clearly separating Actual Cash Balance vs Committed Buffer) -->
+  <section id="overview" class="row g-3 g-md-4 mb-4 sw-section-anchor">
+    <div class="col-6 col-xl-3">
+      <div class="sw-kpi-card p-3 p-md-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small text-muted fw-semibold">Monthly Income</span>
+          <span class="sw-kpi-icon sw-bg-blue"><i class="bi bi-arrow-down-left"></i></span>
+        </div>
+        <div class="sw-display fw-bold fs-3 tabular-nums" id="ctxIncome">₹{{ "%.0f"|format(ctx.monthly_income) }}</div>
+        <div class="small text-muted mt-1">Actual month-to-date</div>
+      </div>
+    </div>
 
-        <div id="docResult" class="mt-3 d-none">
+    <div class="col-6 col-xl-3">
+      <div class="sw-kpi-card p-3 p-md-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small text-muted fw-semibold">Total Expenses</span>
+          <span class="sw-kpi-icon sw-bg-peach"><i class="bi bi-arrow-up-right"></i></span>
+        </div>
+        <div class="sw-display fw-bold fs-3 tabular-nums" id="overviewTotalSpent">₹{{ "%.0f"|format(total_spent) }}</div>
+        <div class="small text-muted mt-1 tabular-nums">
+          Ess. <strong id="ctxEssential" class="text-dark">₹{{ "%.0f"|format(ctx.essential_expenses) }}</strong> ·
+          Disc. <strong id="ctxExpense" class="text-dark">₹{{ "%.0f"|format(ctx.discretionary_spent) }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+      <div class="sw-kpi-card p-3 p-md-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small text-muted fw-semibold">Cash Balance</span>
+          <span class="sw-kpi-icon sw-bg-gold"><i class="bi bi-cash-coin"></i></span>
+        </div>
+        <div class="sw-display fw-bold fs-3 tabular-nums" id="cashBalanceText">₹{{ "%.0f"|format(cash_balance) }}</div>
+        <div class="small text-muted mt-1">Actual (Income − Expenses)</div>
+      </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+      <div class="sw-kpi-card p-3 p-md-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small text-muted fw-semibold">Spendable Buffer</span>
+          <span class="sw-kpi-icon sw-bg-lime"><i class="bi bi-wallet2"></i></span>
+        </div>
+        <div class="sw-display fw-bold fs-3 tabular-nums" id="availableBufferText">₹{{ "%.0f"|format(spendable_buffer) }}</div>
+        <div class="small text-muted mt-1 tabular-nums">
+          After <strong id="ctxGoal" class="text-dark">₹{{ "%.0f"|format(goal_amount) }}</strong> savings goal
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3-COLUMN SIGNATURE SHOWCASE -->
+  <section class="row g-4 mb-4 align-items-stretch">
+    <!-- 3. GAMIFIED SAVINGS -->
+    <div class="col-lg-4">
+      <div id="gamified" class="card border-0 h-100 sw-section-anchor">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="sw-display fw-bold mb-0 fs-4">Gamified Savings</h5>
+            <a href="#reminder" class="sw-circle-btn" style="width: 36px; height: 36px;" title="Challenge settings" aria-label="Challenge settings">
+              <i class="bi bi-sliders2 small"></i>
+            </a>
+          </div>
+
+          <!-- Level Sunburst & Explicit XP progress -->
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="sw-sunburst" aria-hidden="true">
+              <div class="sw-sunburst-core"><i class="bi bi-shield-fill-check"></i></div>
+            </div>
+            <div class="flex-grow-1 min-w-0">
+              <div class="d-flex justify-content-between align-items-baseline mb-1">
+                <span class="fw-bold small">Level {{ user_level }}</span>
+                <span class="small text-muted tabular-nums">{{ xp_in_level }} / 250 XP</span>
+              </div>
+              <div class="sw-xp-bar mb-1">
+                <div id="gamifiedXpBar" class="sw-xp-fill" data-width="{{ level_progress }}"></div>
+              </div>
+              <div class="text-muted mb-2" style="font-size: 0.72rem;">
+                {{ xp_to_next }} XP to Level {{ user_level + 1 }} · Total {{ "{:,}".format(xp_total) }} XP
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <span class="badge rounded-pill sw-bg-soft text-dark tabular-nums px-2 py-1" style="font-size: 0.72rem;">
+                  <i class="bi bi-fire text-warning me-1"></i>Day {{ savings_reminder.day_number }} Streak
+                </span>
+                <span class="badge rounded-pill sw-bg-lime tabular-nums px-2 py-1" style="font-size: 0.72rem;">
+                  <span id="gamifiedSavedTotal">₹{{ "%.0f"|format(saved_so_far) }}</span> Saved
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Today's Mission (linked directly to reminder mark-saved endpoint) -->
+          <div class="sw-inner-panel p-3 mb-3 d-flex align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              <span class="sw-kpi-icon sw-bg-peach rounded-circle flex-shrink-0">
+                <i class="bi bi-piggy-bank-fill"></i>
+              </span>
+              <div class="min-w-0">
+                <div class="fw-bold small text-truncate">Today's Mission</div>
+                <div class="text-muted text-truncate" style="font-size: 0.75rem;">
+                  Save <strong class="text-dark tabular-nums" id="missionTargetAmt">₹{{ "%.0f"|format(savings_reminder.suggested_amount) }}</strong> today
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              id="missionCompleteBtn"
+              class="btn btn-sm {{ 'btn-outline-secondary' if savings_reminder.already_saved_today else 'btn-dark' }} px-3 flex-shrink-0"
+              {{ 'disabled' if savings_reminder.already_saved_today else '' }}
+            >
+              {{ 'Saved ✓' if savings_reminder.already_saved_today else 'Mark Saved' }}
+            </button>
+          </div>
+
+          <!-- Real activity-driven badges -->
           <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="small fw-semibold" id="docFilename"></span>
-            <span class="badge text-bg-light border text-dark" id="docSource"></span>
+            <span class="fw-bold small">Your Badges</span>
+            <span class="small text-muted">From real DB activity</span>
+          </div>
+          <div class="row g-2 text-center mb-3">
+            <div class="col-4">
+              <div class="sw-badge-circle sw-bg-gold {{ '' if badge_saved else 'sw-badge-locked' }}" title="Save at least once in Daily Challenge">
+                <i class="bi bi-fire" style="color: #E07A00;"></i>
+              </div>
+              <div class="fw-bold" style="font-size: 0.73rem;">First Save</div>
+              <div class="text-muted" style="font-size: 0.66rem;">{{ 'Unlocked' if badge_saved else 'Save once' }}</div>
+            </div>
+            <div class="col-4">
+              <div class="sw-badge-circle sw-bg-lav {{ '' if badge_scanner else 'sw-badge-locked' }}" title="Scan at least 1 receipt or bill">
+                <i class="bi bi-receipt-cutoff" style="color: #8B46D6;"></i>
+              </div>
+              <div class="fw-bold" style="font-size: 0.73rem;">Receipt Pro</div>
+              <div class="text-muted tabular-nums" style="font-size: 0.66rem;">{{ gamification_stats.doc_count }} scan(s)</div>
+            </div>
+            <div class="col-4">
+              <div class="sw-badge-circle sw-bg-lime {{ '' if badge_buyer else 'sw-badge-locked' }}" title="Run at least 1 Before You Buy check">
+                <i class="bi bi-shield-check" style="color: #3D9121;"></i>
+              </div>
+              <div class="fw-bold" style="font-size: 0.73rem;">Smart Buyer</div>
+              <div class="text-muted tabular-nums" style="font-size: 0.66rem;">{{ gamification_stats.eval_count }} check(s)</div>
+            </div>
           </div>
 
-          <div class="row g-2 text-center mb-2">
-            <div class="col-6">
-              <div class="p-2 rounded bg-light border">
-                <div class="text-muted" style="font-size: 0.75rem;">Total Extracted</div>
-                <div class="fw-bold" id="docTotal">₹0</div>
+          <!-- Monthly Savings Goal Progress -->
+          <div class="sw-trophy-card p-3 mt-auto">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+              <div class="d-flex align-items-center gap-2">
+                <span class="rounded-circle d-inline-flex align-items-center justify-content-center bg-white shadow-sm flex-shrink-0" style="width: 40px; height: 40px; color: #D99B16;">
+                  <i class="bi bi-trophy-fill"></i>
+                </span>
+                <div>
+                  <div class="text-muted" style="font-size: 0.72rem;">Challenge vs Monthly Goal</div>
+                  <div class="sw-display fw-bold fs-5 tabular-nums">
+                    <span id="goalProgressSaved">₹{{ "%.0f"|format(saved_so_far) }}</span> / ₹{{ "%.0f"|format(goal_amount) }}
+                  </div>
+                </div>
               </div>
+              <span class="fw-bold small tabular-nums" id="overviewGoalPct">{{ goal_pct }}%</span>
             </div>
-            <div class="col-6">
-              <div class="p-2 rounded bg-warning-subtle">
-                <div class="text-muted" style="font-size: 0.75rem;">Discretionary Leak</div>
-                <div class="fw-bold" id="docLeakage">₹0</div>
-              </div>
+            <div class="sw-xp-bar bg-white">
+              <div id="overviewGoalBar" class="sw-xp-fill" data-width="{{ goal_pct }}"></div>
             </div>
           </div>
-
-          <ul class="list-group list-group-flush small mb-2" id="docCategories"></ul>
-          <div class="alert alert-info py-2 px-3 small mb-0" id="docHighlights"></div>
         </div>
       </div>
     </div>
 
-    <!-- Recent Document Analyses -->
-    <div class="card border-0 shadow-sm">
-      <div class="card-body">
-        <h6 class="fw-bold mb-3">Recent Document Scans</h6>
-        <div class="table-responsive">
-          <table class="table table-sm align-middle mb-0">
-            <thead>
-              <tr class="text-muted small">
-                <th>File</th>
-                <th>Total</th>
-                <th>Leakage</th>
-              </tr>
-            </thead>
-            <tbody id="docHistoryBody">
-              {% for doc in recent_documents %}
-                <tr>
-                  <td class="text-truncate" style="max-width: 140px;" title="{{ doc.filename }}">{{ doc.filename }}</td>
-                  <td>₹{{ "%.0f"|format(doc.total_spend) }}</td>
-                  <td>₹{{ "%.0f"|format(doc.leakage_total) }}</td>
-                </tr>
+    <!-- 4. AI FINANCIAL FORECAST (Separated from Daily Savings Challenge, mascot never overlaps chart!) -->
+    <div class="col-lg-4">
+      <div id="forecast" class="card border-0 h-100 sw-section-anchor">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+            <div>
+              <h5 class="sw-display fw-bold mb-0 fs-4">AI Forecast</h5>
+              <a href="#evaluator" class="small fw-bold text-decoration-none {{ 'sw-zone-safe' if is_safe_zone else 'sw-zone-watch' }}">
+                {{ 'Safe buffer zone' if is_safe_zone else 'Tight buffer zone' }} <i class="bi bi-chevron-right"></i>
+              </a>
+            </div>
+            <img
+              src="{{ url_for('static', filename='img/fox_mascot.jpg') }}"
+              alt="SpendWise AI mascot"
+              class="sw-mascot-thumb"
+            />
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            <button type="button" class="sw-filter-pill sw-filter-pill-lav active" data-forecast-mode="spending">
+              <i class="bi bi-graph-up-arrow"></i> Spending
+            </button>
+            <button type="button" class="sw-filter-pill sw-filter-pill-blue" data-forecast-mode="balance">
+              <i class="bi bi-wallet2"></i> Balance
+            </button>
+            <button type="button" class="sw-filter-pill sw-filter-pill-lime" data-forecast-mode="savings">
+              <i class="bi bi-piggy-bank"></i> Savings
+            </button>
+          </div>
+
+          <!-- Chart Legend -->
+          <div class="d-flex flex-wrap align-items-center gap-3 mb-2 text-muted" style="font-size: 0.72rem;">
+            <span class="d-inline-flex align-items-center gap-1"><span class="sw-legend-swatch sw-swatch-actual"></span> Actual</span>
+            <span class="d-inline-flex align-items-center gap-1"><span class="sw-legend-swatch sw-swatch-projected"></span> Projected</span>
+            <span class="d-inline-flex align-items-center gap-1"><span class="sw-legend-swatch sw-swatch-goal"></span> Goal / Target</span>
+          </div>
+
+          <!-- Clean unobstructed chart container -->
+          <div class="sw-chart-box mb-3">
+            <canvas id="forecastChart" aria-label="AI Financial Forecast chart"></canvas>
+          </div>
+
+          <!-- Key forecast readouts -->
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <div class="sw-proj-pill sw-bg-lav h-100">
+                <div class="min-w-0">
+                  <div class="text-muted text-truncate" style="font-size: 0.68rem;">Predicted Spend (Proj.)</div>
+                  <div class="fw-bold fs-6 text-dark tabular-nums" id="projSpendText">₹{{ "%.0f"|format(month_forecast.projected_month_end_spend) }}</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="sw-proj-pill sw-bg-lime h-100">
+                <div class="min-w-0">
+                  <div class="text-muted text-truncate" style="font-size: 0.68rem;">Month-End Balance (Proj.)</div>
+                  <div class="fw-bold fs-6 text-dark tabular-nums" id="projBalanceText">₹{{ "%.0f"|format(month_forecast.projected_month_end_balance) }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Explanation & live insight -->
+          <div class="sw-inner-panel p-3 mt-auto">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="fw-bold small">Projection Formula</span>
+              <span class="badge rounded-pill bg-white text-muted border tabular-nums" style="font-size: 0.65rem;">
+                Day {{ month_forecast.day_of_month }}/{{ month_forecast.days_in_month }}
+              </span>
+            </div>
+            <div class="text-muted mb-2" style="font-size: 0.72rem;" id="forecastExplainText">
+              Avg daily spend ₹{{ "%.0f"|format(month_forecast.daily_avg_spend) }}/day × {{ month_forecast.days_in_month }} days. Potential savings: ₹{{ "%.0f"|format(month_forecast.potential_monthly_savings) }}.
+            </div>
+            <div class="small fw-medium text-dark" id="dashboardInsightBanner">{{ dashboard_insight or '' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. SPENDING ANALYSIS (ALL categories + exact tx_type filters!) -->
+    <div class="col-lg-4">
+      <div id="analysis" class="card border-0 h-100 sw-section-anchor">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="sw-display fw-bold mb-0 fs-4">Spending Analysis</h5>
+            <span class="badge rounded-pill sw-bg-soft text-dark tabular-nums px-2 py-1" id="analysisCountBadge">
+              {{ ctx.category_totals|length }} categories
+            </span>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" class="sw-filter-pill sw-filter-pill-dark active" data-cat-filter="all">
+              <i class="bi bi-grid-fill"></i> All
+            </button>
+            <button type="button" class="sw-filter-pill sw-filter-pill-blue" data-cat-filter="essential">
+              <i class="bi bi-bag-check"></i> Essential
+            </button>
+            <button type="button" class="sw-filter-pill sw-filter-pill-lime" data-cat-filter="expense">
+              <i class="bi bi-cup-hot"></i> Discretionary
+            </button>
+          </div>
+
+          <div class="sw-inner-panel p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold small">Category Share</span>
+              <span class="small text-muted tabular-nums" id="analysisTotalLabel">₹{{ "%.0f"|format(total_spent) }}</span>
+            </div>
+            <div id="hatchedBarsWrap" class="vstack gap-2"></div>
+          </div>
+
+          <div class="sw-doughnut-wrap mb-3">
+            <canvas id="categoryChart" aria-label="Category spending doughnut chart"></canvas>
+            <div class="sw-doughnut-center">
+              <span class="text-muted" style="font-size: 0.68rem; font-weight: 600;">Total Spent</span>
+              <span class="sw-display fw-bold fs-5 tabular-nums" id="chartTotalSpent">₹{{ "%.0f"|format(total_spent) }}</span>
+            </div>
+          </div>
+
+          <!-- ALL categories listed cleanly (scrollable if many) -->
+          <div class="sw-cat-scroll mt-auto pe-1">
+            <ul class="list-group list-group-flush small" id="ctxCategories">
+              {% for cat in ctx.category_totals %}
+                {% set pct = ((cat.amount / (total_spent if total_spent > 0 else 1)) * 100)|round(0)|int %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2 border-0">
+                  <span class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="sw-cat-dot sw-cat-dot-{{ loop.index0 % 8 }}"></span>
+                    <span class="fw-semibold text-truncate">{{ cat.category }}</span>
+                  </span>
+                  <span class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <strong class="tabular-nums">₹{{ "%.0f"|format(cat.amount) }}</strong>
+                    <span class="{{ 'sw-pct-pill-coral' if pct >= 25 else 'sw-pct-pill-lime' }} tabular-nums">{{ pct }}%</span>
+                  </span>
+                </li>
               {% else %}
-                <tr>
-                  <td colspan="3" class="text-center text-muted small py-3">No documents scanned yet.</td>
-                </tr>
+                <li class="list-group-item px-0 py-2 text-muted border-0">No categorized expenses yet.</li>
               {% endfor %}
-            </tbody>
-          </table>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- Right Column: Before You Buy & Recent Evaluations -->
-  <div class="col-lg-7">
-    <div class="card border-0 shadow-sm mb-4">
+  <!-- ROW 4: BALANCED PAIR — QUICK ADD & VOICE | SCAN & UNDERSTAND -->
+  <section class="row g-4 mb-4 align-items-stretch">
+    <div class="col-lg-6">
+      <div id="quick-add" class="card border-0 h-100 sw-section-anchor">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <span class="badge rounded-pill sw-bg-lime mb-1" style="font-size: 0.68rem;">Ledger Entry</span>
+              <h5 class="sw-display fw-bold mb-0 fs-4">Quick Add &amp; Voice Expense</h5>
+            </div>
+            <span class="sw-kpi-icon sw-bg-lime"><i class="bi bi-plus-circle-fill"></i></span>
+          </div>
+
+          <form method="POST" action="{{ url_for('quick_add_transaction') }}" class="row g-2 mb-3">
+            <div class="col-sm-6">
+              <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g., Rent, Groceries, Salary" required />
+            </div>
+            <div class="col-6 col-sm-3">
+              <input type="number" name="amount" class="form-control form-control-sm tabular-nums" placeholder="₹ Amount" min="1" step="0.01" required />
+            </div>
+            <div class="col-6 col-sm-3">
+              <select name="tx_type" class="form-select form-select-sm">
+                <option value="essential">Essential</option>
+                <option value="expense">Discretionary</option>
+                <option value="income">Income</option>
+              </select>
+            </div>
+            <div class="col-12 mt-2">
+              <button class="btn btn-dark btn-sm w-100 py-2" type="submit">
+                <i class="bi bi-check2-circle me-1"></i>Add Entry
+              </button>
+            </div>
+          </form>
+
+          <div class="sw-inner-panel p-3 mt-auto">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div class="d-flex align-items-center gap-2">
+                <span class="rounded-circle sw-bg-lav d-inline-flex align-items-center justify-content-center" style="width: 30px; height: 30px;">
+                  <i class="bi bi-mic-fill small"></i>
+                </span>
+                <span class="small fw-bold">Voice Expense</span>
+                <span class="badge rounded-pill bg-white text-muted border" style="font-size: 0.64rem;">Sarvam Saaras</span>
+                <span id="voiceRecordingBadge" class="badge rounded-pill text-bg-danger d-none align-items-center gap-1" style="font-size: 0.65rem;">
+                  <span class="sw-rec-dot"></span> Recording
+                </span>
+              </div>
+              <div class="d-flex gap-2">
+                <select id="voiceLangSelect" class="form-select form-select-sm bg-white" style="width: auto;">
+                  <option value="auto" selected>Auto Detect</option>
+                  <option value="ta-IN">Tamil (தமிழ்)</option>
+                  <option value="en-IN">English</option>
+                  <option value="hi-IN">Hindi</option>
+                  <option value="te-IN">Telugu</option>
+                  <option value="kn-IN">Kannada</option>
+                  <option value="ml-IN">Malayalam</option>
+                </select>
+                <button type="button" id="voiceRecordBtn" class="btn btn-primary btn-sm px-3">
+                  Mic: Record
+                </button>
+              </div>
+            </div>
+            <div id="voiceStatus" class="small text-muted">
+              Record a clip, review transcript, edit fields if needed, and confirm before saving.
+            </div>
+
+            <div id="voiceConfirmBox" class="bg-white border rounded-4 p-3 mt-3 d-none shadow-sm">
+              <div class="small text-muted mb-2">
+                Transcript: <em id="voiceTranscriptText" class="text-dark"></em>
+              </div>
+              <div class="row g-2">
+                <div class="col-12">
+                  <label class="form-label mb-0">Description</label>
+                  <input type="text" id="voiceDescInput" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-6">
+                  <label class="form-label mb-0">Amount (₹)</label>
+                  <input type="number" id="voiceAmountInput" class="form-control form-control-sm tabular-nums" min="1" step="0.01" required />
+                </div>
+                <div class="col-6">
+                  <label class="form-label mb-0">Date</label>
+                  <input type="date" id="voiceDateInput" class="form-control form-control-sm tabular-nums" required />
+                </div>
+                <div class="col-6">
+                  <label class="form-label mb-0">Category</label>
+                  <input type="text" id="voiceCategoryInput" class="form-control form-control-sm" />
+                </div>
+                <div class="col-6">
+                  <label class="form-label mb-0">Type</label>
+                  <select id="voiceTypeInput" class="form-select form-select-sm">
+                    <option value="expense">Discretionary</option>
+                    <option value="essential">Essential</option>
+                    <option value="income">Income</option>
+                  </select>
+                </div>
+                <div class="col-6 mt-2">
+                  <button type="button" id="voiceConfirmBtn" class="btn btn-success btn-sm w-100">Confirm &amp; Save</button>
+                </div>
+                <div class="col-6 mt-2">
+                  <button type="button" id="voiceCancelBtn" class="btn btn-outline-secondary btn-sm w-100">Discard</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div id="scanner" class="card border-0 h-100 sw-section-anchor">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <span class="badge rounded-pill sw-bg-lav mb-1" style="font-size: 0.68rem;">Document AI</span>
+              <h5 class="sw-display fw-bold mb-1 fs-4">Scan &amp; Understand</h5>
+            </div>
+            <span class="sw-kpi-icon sw-bg-lav"><i class="bi bi-file-earmark-text-fill"></i></span>
+          </div>
+          <p class="text-muted small mb-3">
+            Upload receipts, bills, CSVs, or TXT statements. PDFs use <code>pypdf</code> text extraction when Sarvam Vision is unavailable.
+          </p>
+
+          <form id="docAnalyzeForm" enctype="multipart/form-data">
+            <div class="sw-dropzone mb-3">
+              <input
+                type="file"
+                id="documentFile"
+                name="document"
+                class="form-control form-control-sm bg-white"
+                accept=".png,.jpg,.jpeg,.webp,.pdf,.csv,.txt"
+                required
+              />
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mt-2 px-1 text-muted" style="font-size: 0.71rem;">
+                <span><strong>Sarvam Vision:</strong> PNG, JPG, JPEG, PDF</span>
+                <span><strong>Local:</strong> CSV, TXT, PDF, WEBP</span>
+              </div>
+            </div>
+
+            <div class="form-check form-switch mb-3">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="importTransactions"
+                name="import_transactions"
+                value="true"
+                checked
+              />
+              <label class="form-check-label small" for="importTransactions">
+                Import extracted items (duplicates skipped automatically)
+              </label>
+            </div>
+
+            <button type="submit" id="docSubmitBtn" class="btn btn-dark btn-sm w-100 py-2">
+              <i class="bi bi-cpu me-1"></i>Analyze Document
+            </button>
+          </form>
+
+          <div id="docStateNotice" class="small text-muted mt-2 d-none"></div>
+
+          <div id="docResult" class="mt-3 pt-3 border-top d-none">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="small fw-bold text-truncate me-2" id="docFilename"></span>
+              <span class="badge sw-fallback-badge" id="docSource">Local parser</span>
+            </div>
+            <div class="row g-2 text-center mb-2">
+              <div class="col-6">
+                <div class="p-2 sw-metric-tile">
+                  <div class="text-muted" style="font-size: 0.7rem;">Total Extracted</div>
+                  <div class="sw-display fw-bold fs-5 tabular-nums" id="docTotal">₹0</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="p-2 sw-leak-tile">
+                  <div class="text-muted" style="font-size: 0.7rem;">Discretionary Leak</div>
+                  <div class="sw-display fw-bold fs-5 tabular-nums" id="docLeakage">₹0</div>
+                </div>
+              </div>
+            </div>
+            <ul class="list-group list-group-flush small mb-2" id="docCategories"></ul>
+            <div class="alert alert-info py-2 px-3 small mb-0" id="docHighlights"></div>
+            <div id="docSyncStatus" class="small text-muted mt-2 d-none"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROW 5: BALANCED PAIR — RECENT SCANS | BILL REMINDERS -->
+  <section class="row g-4 mb-4 align-items-stretch">
+    <div class="col-lg-7">
+      <div class="card border-0 h-100">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="sw-display fw-bold mb-0 fs-5">Recent Document Scans</h6>
+            <button type="button" id="clearDocHistoryBtn" class="btn btn-outline-secondary btn-sm py-1 px-3">
+              Clear History
+            </button>
+          </div>
+          <div id="docHistoryFeedback" class="small text-muted mb-2 d-none"></div>
+          <div class="table-responsive flex-grow-1">
+            <table class="table table-sm table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Date</th>
+                  <th>Engine</th>
+                  <th class="text-end">Total</th>
+                  <th class="text-end">Leakage</th>
+                </tr>
+              </thead>
+              <tbody id="docHistoryBody">
+                {% for doc in recent_documents %}
+                  {% set is_ai_doc = doc.source in ['sarvam_document_ai', 'sarvam_vision'] %}
+                  <tr>
+                    <td class="text-truncate fw-semibold" style="max-width: 170px;" title="{{ doc.filename }}">
+                      <i class="bi bi-file-earmark-check me-1" style="color: #8B46D6;"></i>{{ doc.filename }}
+                    </td>
+                    <td class="small text-muted text-nowrap tabular-nums">{{ (doc.created_at or '')[:16] }}</td>
+                    <td>
+                      <span class="badge {{ 'sw-ai-badge' if is_ai_doc else 'sw-fallback-badge' }}">
+                        {{ 'Sarvam Doc AI' if is_ai_doc else 'Local parser' }}
+                      </span>
+                    </td>
+                    <td class="text-end tabular-nums fw-bold">₹{{ "%.0f"|format(doc.total_spend) }}</td>
+                    <td class="text-end tabular-nums text-muted">₹{{ "%.0f"|format(doc.leakage_total) }}</td>
+                  </tr>
+                {% else %}
+                  <tr>
+                    <td colspan="5" class="text-center text-muted small py-3">No documents scanned yet.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div id="bills" class="card border-0 h-100 sw-section-anchor">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <span class="badge rounded-pill sw-bg-blue mb-1" style="font-size: 0.68rem;">Recurring</span>
+              <h5 class="sw-display fw-bold mb-0 fs-5">Bill Reminders</h5>
+            </div>
+            <span class="badge rounded-pill sw-bg-soft text-dark px-3 py-2 tabular-nums">
+              Total: <strong id="ctxRecurring">₹{{ "%.0f"|format(ctx.recurring_total or 0) }}</strong>
+            </span>
+          </div>
+
+          {% if bill_reminders %}
+            <div class="vstack gap-2">
+              {% for bill in bill_reminders %}
+                <div class="sw-inner-panel p-3 d-flex justify-content-between align-items-center gap-2">
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="sw-kpi-icon sw-bg-gold rounded-circle flex-shrink-0" style="width: 36px; height: 36px;">
+                      <i class="bi bi-lightning-charge-fill"></i>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="fw-bold small text-truncate">{{ bill.title }}</div>
+                      <div class="text-muted text-truncate" style="font-size: 0.72rem;">
+                        {{ bill.category }} · {{ bill.source_file }}
+                      </div>
+                    </div>
+                  </div>
+                  <strong class="tabular-nums flex-shrink-0">₹{{ "%.0f"|format(bill.amount) }}</strong>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="sw-inner-panel p-4 text-center my-auto">
+              <div class="sw-kpi-icon sw-bg-blue mx-auto mb-2"><i class="bi bi-calendar-check"></i></div>
+              <div class="fw-bold small mb-1">No recurring bills detected yet</div>
+              <div class="small text-muted mb-3">Scan a receipt or bill to surface recurring utilities and subscriptions here.</div>
+              <a href="#scanner" class="btn btn-outline-primary btn-sm px-3">Scan a Bill</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROW 6: BALANCED PAIR — BEFORE YOU BUY & HISTORY | AI SAVINGS COACH -->
+  <section class="row g-4 mb-4 align-items-stretch">
+    <div class="col-lg-7">
+      <div id="evaluator" class="card border-0 h-100 sw-section-anchor">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <span class="badge rounded-pill sw-bg-blue mb-1" style="font-size: 0.68rem;">Sarvam Prism</span>
+              <h5 class="sw-display fw-bold mb-1 fs-4">Before You Buy – Purchase Evaluator</h5>
+            </div>
+            <span class="sw-kpi-icon sw-bg-blue"><i class="bi bi-bag-heart-fill"></i></span>
+          </div>
+          <p class="text-muted small mb-3">Evaluates price against your spendable buffer and monthly savings goal.</p>
+
+          <form id="beforeYouBuyForm" class="row g-2 mb-3">
+            <div class="col-md-6">
+              <input type="text" id="item_name" class="form-control" placeholder="e.g., Running shoes" required />
+            </div>
+            <div class="col-6 col-md-3">
+              <input type="number" id="item_price" class="form-control tabular-nums" placeholder="Price (₹)" min="1" step="0.01" required />
+            </div>
+            <div class="col-6 col-md-3">
+              <button type="submit" id="evalSubmitBtn" class="btn btn-primary w-100 py-2">Evaluate</button>
+            </div>
+          </form>
+
+          <div id="evalResult" class="d-none pt-2 mb-3">
+            <div class="sw-prob-track mb-3">
+              <div id="probWaitBar" class="sw-prob-seg sw-prob-wait" data-width="33"></div>
+              <div id="probBuyBar" class="sw-prob-seg sw-prob-buy" data-width="33"></div>
+              <div id="probAvoidBar" class="sw-prob-seg sw-prob-avoid" data-width="34"></div>
+            </div>
+            <div class="row g-2 text-center mb-3">
+              <div class="col-4">
+                <div class="p-2 rounded-4 bg-warning-subtle">
+                  <div class="small fw-semibold">Wait</div>
+                  <div id="probWait" class="sw-display fs-5 fw-bold tabular-nums">0%</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="p-2 rounded-4 bg-success-subtle">
+                  <div class="small fw-semibold">Buy now</div>
+                  <div id="probBuy" class="sw-display fs-5 fw-bold tabular-nums">0%</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="p-2 rounded-4 bg-danger-subtle">
+                  <div class="small fw-semibold">Avoid</div>
+                  <div id="probAvoid" class="sw-display fs-5 fw-bold tabular-nums">0%</div>
+                </div>
+              </div>
+            </div>
+            <div class="sw-inner-panel p-3">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                <strong id="evalRecommendation"></strong>
+                <span id="evalSourceBadge" class="badge sw-fallback-badge">Local fallback</span>
+              </div>
+              <div id="evalReasoning" class="small text-muted"></div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-top mt-auto">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold small">Recent Evaluations</span>
+              <span class="small text-muted">Last 5 checks · with timestamp &amp; reasoning</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Item &amp; Reasoning</th>
+                    <th class="text-end">Price</th>
+                    <th>Verdict</th>
+                    <th>Engine</th>
+                    <th>Checked</th>
+                  </tr>
+                </thead>
+                <tbody id="historyBody">
+                  {% for row in history %}
+                    {% set is_sarvam = row.source in ['sarvam_prism', 'sarvam_105b'] %}
+                    {% set v_cls = 'sw-verdict-buy' if row.recommendation == 'Buy now' else ('sw-verdict-avoid' if row.recommendation == 'Avoid' else 'sw-verdict-wait') %}
+                    <tr>
+                      <td>
+                        <div class="fw-semibold">{{ row.item_name }}</div>
+                        {% if row.reasoning %}
+                          <div class="sw-eval-reason text-truncate" title="{{ row.reasoning }}">{{ row.reasoning }}</div>
+                        {% endif %}
+                      </td>
+                      <td class="text-end tabular-nums fw-semibold">₹{{ "%.0f"|format(row.price) }}</td>
+                      <td><span class="badge {{ v_cls }}">{{ row.recommendation }}</span></td>
+                      <td>
+                        <span class="badge {{ 'sw-ai-badge' if is_sarvam else 'sw-fallback-badge' }}">
+                          {{ 'Sarvam 105B' if is_sarvam else 'Local fallback' }}
+                        </span>
+                      </td>
+                      <td class="small text-muted text-nowrap tabular-nums">{{ (row.created_at or '')[:16] }}</td>
+                    </tr>
+                  {% else %}
+                    <tr>
+                      <td colspan="5" class="text-center text-muted small py-3">No evaluations yet.</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div id="coach" class="card border-0 h-100 sw-section-anchor">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div>
+              <span class="badge rounded-pill sw-bg-gold mb-1" style="font-size: 0.68rem;">Personalized Plan</span>
+              <h5 class="sw-display fw-bold mb-1 fs-4">AI Savings Coach</h5>
+            </div>
+            <button type="button" id="coachGenerateBtn" class="btn btn-dark btn-sm px-3">
+              <i class="bi bi-stars me-1"></i>Generate Plan
+            </button>
+          </div>
+
+          <div id="coachEmptyState" class="sw-inner-panel p-3 small text-muted mb-3">
+            Click <strong class="text-dark">Generate Plan</strong> to analyze your actual month-to-date categories and estimate realistic potential savings.
+          </div>
+
+          <div id="coachResult" class="d-none mb-3">
+            <div class="sw-coach-banner p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div>
+                <div class="small fw-semibold text-muted">Estimated Potential / mo</div>
+                <div id="coachEstimatedTotal" class="sw-display fs-2 fw-bold tabular-nums">₹0</div>
+                <div class="small text-muted">Projected estimate only — not guaranteed.</div>
+              </div>
+              <div id="coachSourceWrap">
+                <span id="coachSourceBadge" class="badge sw-fallback-badge">Local rule-based estimate</span>
+              </div>
+            </div>
+            <div id="coachBanner" class="alert alert-info small py-2 px-3 mb-3"></div>
+            <div id="coachList" class="vstack gap-2"></div>
+            <div id="coachOverlapNote" class="small text-muted mt-3"></div>
+          </div>
+
+          <div class="sw-inner-panel p-3 mt-auto">
+            <div class="fw-bold small mb-1"><i class="bi bi-info-circle me-1 text-muted"></i>How estimates work</div>
+            <div class="text-muted" style="font-size: 0.74rem; line-height: 1.5;">
+              Recommendations are capped against your real month-to-date category totals (discretionary ≤ 30% rule fallback, essentials ≤ 10%) and exclude scanned recurring bills to prevent double-counting. The <strong>Sarvam 105B</strong> badge appears only when the live model returned validated items.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROW 7: FULL-WIDTH DAILY SAVINGS CHALLENGE & ALARM (Zero Empty Space!) -->
+  <section id="reminder" class="sw-section-anchor">
+    <div class="card border-0" id="savingsReminderCard">
       <div class="card-body p-4">
-        <h5 class="fw-bold mb-1">Before You Buy – AI Purchase Evaluator</h5>
-        <p class="text-muted small mb-3">
-          Sarvam Prism checks your budget, essentials, and savings goal before you spend.
-        </p>
-
-        <form id="beforeYouBuyForm" class="row g-2 mb-4">
-          <div class="col-md-6">
-            <input type="text" id="item_name" class="form-control" placeholder="e.g., Running shoes" required />
-          </div>
-          <div class="col-md-3">
-            <input type="number" id="item_price" class="form-control" placeholder="Price (₹)" min="1" step="0.01" required />
-          </div>
-          <div class="col-md-3">
-            <button type="submit" id="evalSubmitBtn" class="btn btn-primary w-100">Evaluate</button>
-          </div>
-        </form>
-
-        <div id="evalResult" class="d-none">
-          <div class="row g-3 text-center mb-3">
-            <div class="col-4">
-              <div class="p-3 rounded bg-warning-subtle">
-                <div class="small text-muted">Wait</div>
-                <div id="probWait" class="fs-4 fw-bold">78%</div>
-              </div>
-            </div>
-            <div class="col-4">
-              <div class="p-3 rounded bg-success-subtle">
-                <div class="small text-muted">Buy now</div>
-                <div id="probBuy" class="fs-4 fw-bold">12%</div>
-              </div>
-            </div>
-            <div class="col-4">
-              <div class="p-3 rounded bg-danger-subtle">
-                <div class="small text-muted">Avoid</div>
-                <div id="probAvoid" class="fs-4 fw-bold">10%</div>
-              </div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div class="d-flex align-items-center gap-2">
+            <span class="sw-kpi-icon sw-bg-lime"><i class="bi bi-alarm-fill"></i></span>
+            <div>
+              <h5 class="sw-display fw-bold mb-0 fs-4">Daily Savings Challenge &amp; Reminder Alarm</h5>
+              <div class="text-muted small">Daily chime &amp; browser notification as your suggested savings steps up.</div>
             </div>
           </div>
-          <div class="alert alert-light border mb-0">
-            <strong id="evalRecommendation"></strong> — <span id="evalReasoning"></span>
-            <div class="small text-muted mt-1">Engine: <span id="evalSource"></span></div>
+          <div class="d-flex align-items-center gap-2">
+            <span
+              id="reminderStateBadge"
+              class="badge {{ 'sw-ai-badge' if savings_reminder.is_enabled else 'sw-fallback-badge' }}"
+            >
+              {{ 'Active' if savings_reminder.is_enabled else 'Paused' }}
+            </span>
+            <div class="form-check form-switch mb-0">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                role="switch"
+                id="reminderEnabledSwitch"
+                aria-label="Enable daily savings reminder"
+                {{ 'checked' if savings_reminder.is_enabled else '' }}
+              />
+            </div>
           </div>
         </div>
-      </div>
-    </div>
 
-    <div class="card border-0 shadow-sm">
-      <div class="card-body">
-        <h6 class="fw-bold mb-3">Recent Evaluations</h6>
-        <div class="table-responsive">
-          <table class="table table-sm align-middle mb-0">
-            <thead>
-              <tr class="text-muted small">
-                <th>Item</th>
-                <th>Price</th>
-                <th>Wait</th>
-                <th>Buy</th>
-                <th>Avoid</th>
-                <th>Verdict</th>
-              </tr>
-            </thead>
-            <tbody id="historyBody">
-              {% for row in history %}
-                <tr>
-                  <td>{{ row.item_name }}</td>
-                  <td>₹{{ "%.0f"|format(row.price) }}</td>
-                  <td>{{ row.wait_prob }}%</td>
-                  <td>{{ row.buy_now_prob }}%</td>
-                  <td>{{ row.avoid_prob }}%</td>
-                  <td><span class="badge text-bg-secondary">{{ row.recommendation }}</span></td>
-                </tr>
+        <div id="reminderAlarmBanner" class="alert alert-info py-2 px-3 small mb-3 d-none" role="alert">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span id="reminderAlarmText" class="fw-semibold"></span>
+            <div class="d-flex gap-2">
+              <button type="button" id="reminderAlarmSavedBtn" class="btn btn-success btn-sm py-1 px-3">Mark Saved Today</button>
+              <button type="button" id="reminderAlarmDismissBtn" class="btn btn-outline-secondary btn-sm py-1 px-3">Dismiss</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4 align-items-center">
+          <div class="col-lg-5">
+            <div class="row g-2 text-center mb-2">
+              <div class="col-4">
+                <div class="p-3 sw-leak-tile h-100">
+                  <div class="text-muted" style="font-size: 0.72rem; font-weight: 600;">
+                    Today · Day <span id="reminderDayNum">{{ savings_reminder.day_number }}</span>
+                  </div>
+                  <div class="sw-display fw-bold fs-4 tabular-nums" id="reminderTodayAmount">
+                    ₹{{ "%.0f"|format(savings_reminder.suggested_amount) }}
+                  </div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="p-3 sw-metric-tile h-100">
+                  <div class="text-muted" style="font-size: 0.72rem; font-weight: 600;">Tomorrow</div>
+                  <div class="sw-display fw-bold fs-4 tabular-nums" id="reminderNextAmount">
+                    ₹{{ "%.0f"|format(savings_reminder.next_amount) }}
+                  </div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="p-3 sw-metric-tile h-100">
+                  <div class="text-muted" style="font-size: 0.72rem; font-weight: 600;">Saved Total</div>
+                  <div class="sw-display fw-bold fs-4 tabular-nums" style="color: #3D9121;" id="reminderTotalSaved">
+                    ₹{{ "%.0f"|format(savings_reminder.total_saved) }}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="reminderStatus" class="small text-muted px-1">
+              {% if not savings_reminder.is_enabled %}
+                Reminder is paused. Toggle on to receive daily alerts.
+              {% elif savings_reminder.already_saved_today %}
+                Great job! Today's ₹{{ "%.0f"|format(savings_reminder.suggested_amount) }} is marked saved. Tomorrow's target: ₹{{ "%.0f"|format(savings_reminder.next_amount) }}.
+              {% elif savings_reminder.already_triggered_today %}
+                Triggered today at {{ savings_reminder.reminder_time }}. Tomorrow's target: ₹{{ "%.0f"|format(savings_reminder.next_amount) }}.
               {% else %}
-                <tr>
-                  <td colspan="6" class="text-center text-muted small py-3">No evaluations yet.</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+                Next alert at {{ savings_reminder.reminder_time }} — suggest saving ₹{{ "%.0f"|format(savings_reminder.suggested_amount) }} (+₹{{ "%.0f"|format(savings_reminder.daily_increment) }}/day).
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="col-lg-7">
+            <form id="savingsReminderForm" class="row g-2 align-items-end">
+              <div class="col-sm-4">
+                <label for="reminderTimeInput" class="form-label mb-1">Reminder Time</label>
+                <input
+                  type="time"
+                  id="reminderTimeInput"
+                  class="form-control form-control-sm tabular-nums"
+                  value="{{ savings_reminder.reminder_time }}"
+                  required
+                />
+              </div>
+              <div class="col-6 col-sm-4">
+                <label for="reminderStartInput" class="form-label mb-1">Start Amount (₹)</label>
+                <input
+                  type="number"
+                  id="reminderStartInput"
+                  class="form-control form-control-sm tabular-nums"
+                  min="1"
+                  step="0.01"
+                  value="{{ "%.0f"|format(savings_reminder.start_amount) if savings_reminder.start_amount == (savings_reminder.start_amount|int) else savings_reminder.start_amount }}"
+                  required
+                />
+              </div>
+              <div class="col-6 col-sm-4">
+                <label for="reminderIncrementInput" class="form-label mb-1">Daily Increment (₹)</label>
+                <input
+                  type="number"
+                  id="reminderIncrementInput"
+                  class="form-control form-control-sm tabular-nums"
+                  min="0"
+                  step="0.01"
+                  value="{{ "%.0f"|format(savings_reminder.daily_increment) if savings_reminder.daily_increment == (savings_reminder.daily_increment|int) else savings_reminder.daily_increment }}"
+                  required
+                />
+              </div>
+              <div class="col-12 d-flex flex-wrap gap-2 mt-3">
+                <button type="submit" id="reminderSaveBtn" class="btn btn-primary btn-sm px-3">Save Reminder</button>
+                <button
+                  type="button"
+                  id="reminderMarkSavedBtn"
+                  class="btn btn-sm px-3 {{ 'btn-outline-success' if savings_reminder.already_saved_today else 'btn-success' }}"
+                  {{ 'disabled' if savings_reminder.already_saved_today else '' }}
+                >
+                  {{ 'Saved Today ✓' if savings_reminder.already_saved_today else 'Mark Saved Today' }}
+                </button>
+                <button type="button" id="reminderTestBtn" class="btn btn-outline-secondary btn-sm px-3">
+                  <i class="bi bi-bell me-1"></i>Test Alarm
+                </button>
+                <button type="button" id="reminderNotifBtn" class="btn btn-outline-secondary btn-sm px-3 d-none">
+                  Enable Alerts
+                </button>
+                <button type="button" id="reminderResetBtn" class="btn btn-outline-danger btn-sm px-3 ms-auto">
+                  Reset Streak
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 </div>
 
+<!-- Clean JSON bootstrap payloads -->
+<script id="savingsReminderInitData" type="application/json">{{ savings_reminder | tojson }}</script>
+<script id="dashboardCtxInitData" type="application/json">{{ ctx | tojson }}</script>
+<script id="categoryTypeTotalsInitData" type="application/json">{{ category_type_totals | tojson }}</script>
+<script id="monthForecastInitData" type="application/json">{{ month_forecast | tojson }}</script>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
+const SW_CAT_PALETTE = [
+  "#93E15E",
+  "#D88CF8",
+  "#9CBDF9",
+  "#FFB08E",
+  "#F5CE5E",
+  "#7AD6CC",
+  "#B4A2F8",
+  "#A0AEC0"
+];
+
+let categoryChartInstance = null;
+let forecastChartInstance = null;
+let currentForecastMode = "spending";
+let currentCatFilter = "all";
+let currentCtxState = null;
+let currentCategoryTypeRows = [];
+let currentForecastData = null;
+
+function readJsonScriptTag(id) {
+  try {
+    const el = document.getElementById(id);
+    return el ? JSON.parse(el.textContent) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function isSarvamDocSource(source) {
+  return source === "sarvam_document_ai" || source === "sarvam_vision";
+}
+
+function isSarvamChatSource(source) {
+  return source === "sarvam_prism" || source === "sarvam_105b";
+}
+
+function formatSourceLabel(source, kind = "chat") {
+  if (kind === "doc") {
+    return isSarvamDocSource(source) ? "Sarvam Doc AI" : "Local parser";
+  }
+  if (kind === "coach") {
+    if (source === "sarvam_105b") return "Sarvam 105B";
+    if (source === "insufficient_data") return "Needs Data";
+    return "Local rule-based estimate";
+  }
+  return isSarvamChatSource(source) ? "Sarvam 105B" : "Local fallback";
+}
+
+function sourceBadgeHtml(source, kind = "chat") {
+  const isAi = kind === "doc" ? isSarvamDocSource(source) : (kind === "coach" ? source === "sarvam_105b" : isSarvamChatSource(source));
+  const cls = isAi ? "sw-ai-badge" : "sw-fallback-badge";
+  return `<span class="badge ${cls}" title="${escapeHtml(source || "local_fallback")}">${escapeHtml(formatSourceLabel(source, kind))}</span>`;
+}
+
+function verdictBadgeClass(rec) {
+  if (rec === "Buy now") return "sw-verdict-buy";
+  if (rec === "Avoid") return "sw-verdict-avoid";
+  return "sw-verdict-wait";
+}
+
+function priorityBadgeClass(priority) {
+  if (priority === "High") return "text-bg-success";
+  if (priority === "Low") return "text-bg-secondary";
+  return "text-bg-warning";
+}
+
+async function parseJsonSafe(res) {
+  const ct = res.headers.get("content-type") || "";
+  if (ct.includes("application/json")) {
+    return await res.json();
+  }
+  const text = await res.text();
+  return { error: text.slice(0, 180) || `HTTP ${res.status}` };
+}
+
+function computeClientForecast(ctx) {
+  const now = new Date();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const dayOfMonth = Math.max(1, now.getDate());
+  const income = Number(ctx?.monthly_income || 0);
+  const spent = Number(ctx?.essential_expenses || 0) + Number(ctx?.discretionary_spent || 0);
+  const cashBalance = income - spent;
+  const dailyAvg = spent / dayOfMonth;
+  const projSpend = dailyAvg * daysInMonth;
+  const projBalance = income - projSpend;
+  return {
+    day_of_month: dayOfMonth,
+    days_in_month: daysInMonth,
+    actual_spent: Math.round(spent),
+    cash_balance: Math.round(cashBalance),
+    daily_avg_spend: Math.round(dailyAvg),
+    projected_month_end_spend: Math.round(projSpend),
+    projected_month_end_balance: Math.round(projBalance),
+    potential_monthly_savings: Math.round(Math.max(0, projBalance))
+  };
+}
+
+function renderForecastChart(ctx) {
+  const canvas = document.getElementById("forecastChart");
+  if (!canvas || typeof Chart === "undefined" || !ctx) return;
+
+  const fc = currentForecastData || computeClientForecast(ctx);
+  const income = Math.round(Number(ctx.monthly_income || 0));
+  const goal = Math.round(Number(ctx.savings_goal || 0));
+  const buffer = Math.round(Number(ctx.available_budget || 0));
+
+  let labels;
+  let values;
+  let colors;
+
+  if (currentForecastMode === "balance") {
+    labels = ["Cash Bal (Act.)", "Spend. Buf", "End Bal (Proj.)", "Goal"];
+    values = [fc.cash_balance, buffer, fc.projected_month_end_balance, goal];
+    colors = ["#9CBDF9", "#B8D0FA", "#D88CF8", "#8BE05C"];
+  } else if (currentForecastMode === "savings") {
+    labels = ["Goal Target", "Potential (Proj.)", "Saved Streak"];
+    values = [goal, fc.potential_monthly_savings, Math.round(Number(savingsReminderState?.total_saved || 0))];
+    colors = ["#8BE05C", "#D88CF8", "#9CBDF9"];
+  } else {
+    labels = ["Income (Act.)", "MTD Spend (Act.)", "End Spend (Proj.)", "Goal"];
+    values = [income, fc.actual_spent, fc.projected_month_end_spend, goal];
+    colors = ["#9CBDF9", "#7FA8F7", "#D88CF8", "#8BE05C"];
+  }
+
+  document.getElementById("projSpendText").textContent = `₹${Number(fc.projected_month_end_spend || 0).toFixed(0)}`;
+  document.getElementById("projBalanceText").textContent = `₹${Number(fc.projected_month_end_balance || 0).toFixed(0)}`;
+  const expEl = document.getElementById("forecastExplainText");
+  if (expEl) {
+    expEl.textContent =
+      `Avg daily spend ₹${Number(fc.daily_avg_spend || 0).toFixed(0)}/day × ${fc.days_in_month} days. ` +
+      `Potential month-end savings: ₹${Number(fc.potential_monthly_savings || 0).toFixed(0)}.`;
+  }
+
+  if (forecastChartInstance) {
+    forecastChartInstance.data.labels = labels;
+    forecastChartInstance.data.datasets[0].data = values;
+    forecastChartInstance.data.datasets[0].backgroundColor = colors;
+    forecastChartInstance.update();
+    return;
+  }
+
+  forecastChartInstance = new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{
+        data: values,
+        backgroundColor: colors,
+        borderRadius: 14,
+        borderSkipped: false,
+        barPercentage: 0.58
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "#15151C",
+          padding: 10,
+          cornerRadius: 12,
+          callbacks: {
+            label: (item) => ` ₹${Number(item.raw).toLocaleString("en-IN")}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: {
+            color: "#4A4D5E",
+            font: { family: "Plus Jakarta Sans", size: 10, weight: "600" }
+          }
+        },
+        y: {
+          beginAtZero: true,
+          border: { display: false },
+          grid: { color: "rgba(21, 21, 28, 0.06)" },
+          ticks: {
+            maxTicksLimit: 4,
+            color: "#7B7F91",
+            font: { family: "Plus Jakarta Sans", size: 10 },
+            callback: (val) => `₹${Number(val).toLocaleString("en-IN")}`
+          }
+        }
+      }
+    }
+  });
+}
+
+function getFilteredCategories(ctx) {
+  if (currentCatFilter !== "all" && currentCategoryTypeRows.length) {
+    return currentCategoryTypeRows
+      .filter((r) => r.tx_type === currentCatFilter && Number(r.amount || 0) > 0)
+      .map((r) => ({ category: r.category, amount: Number(r.amount) }));
+  }
+  return (ctx?.category_totals || []).filter((c) => Number(c.amount || 0) > 0);
+}
+
+function renderSpendingAnalysis(ctx) {
+  const filtered = getFilteredCategories(ctx);
+  const totalFiltered = filtered.reduce((acc, c) => acc + Number(c.amount || 0), 0);
+
+  const labelEl = document.getElementById("analysisTotalLabel");
+  if (labelEl) labelEl.textContent = `₹${totalFiltered.toFixed(0)}`;
+
+  const countBadge = document.getElementById("analysisCountBadge");
+  if (countBadge) countBadge.textContent = `${filtered.length} ${filtered.length === 1 ? "category" : "categories"}`;
+
+  const barsWrap = document.getElementById("hatchedBarsWrap");
+  if (barsWrap) {
+    if (!filtered.length) {
+      barsWrap.innerHTML = '<div class="small text-muted py-2">No expenses in this filter yet.</div>';
+    } else {
+      barsWrap.innerHTML = filtered.slice(0, 4).map((c, idx) => {
+        const pct = totalFiltered > 0 ? Math.round((Number(c.amount) / totalFiltered) * 100) : 0;
+        const label = escapeHtml(c.category);
+        return `
+          <div class="d-flex align-items-center gap-2">
+            <div class="small fw-semibold text-truncate" style="width: 96px;" title="${label}">${label}</div>
+            <div class="sw-hatch-track flex-grow-1">
+              <div class="sw-hatch-fill sw-hatch-${idx % 8}" data-bar-pct="${pct}"></div>
+            </div>
+            <div class="small fw-bold tabular-nums text-end" style="width: 34px;">${pct}%</div>
+          </div>
+        `;
+      }).join("");
+      barsWrap.querySelectorAll("[data-bar-pct]").forEach((el) => {
+        el.style.width = `${Math.min(100, Math.max(0, Number(el.getAttribute("data-bar-pct") || 0)))}%`;
+      });
+    }
+  }
+
+  const catCanvas = document.getElementById("categoryChart");
+  const centerEl = document.getElementById("chartTotalSpent");
+  if (centerEl) centerEl.textContent = `₹${totalFiltered.toFixed(0)}`;
+
+  if (catCanvas && typeof Chart !== "undefined") {
+    const labels = filtered.length ? filtered.map((c) => c.category) : ["No expenses yet"];
+    const values = filtered.length ? filtered.map((c) => Number(c.amount || 0)) : [1];
+    const colors = filtered.length
+      ? filtered.map((_, i) => SW_CAT_PALETTE[i % SW_CAT_PALETTE.length])
+      : ["#ECEEF4"];
+
+    if (categoryChartInstance) {
+      categoryChartInstance.data.labels = labels;
+      categoryChartInstance.data.datasets[0].data = values;
+      categoryChartInstance.data.datasets[0].backgroundColor = colors;
+      categoryChartInstance.update();
+    } else {
+      categoryChartInstance = new Chart(catCanvas, {
+        type: "doughnut",
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: colors,
+            borderWidth: 3,
+            borderColor: "#FFFFFF",
+            hoverOffset: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "72%",
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#15151C",
+              padding: 10,
+              cornerRadius: 12,
+              callbacks: {
+                label: (item) => (filtered.length ? ` ₹${Number(item.raw).toLocaleString("en-IN")}` : " No expenses logged")
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // Show ALL categories (never silently drop categories!)
+  const catEl = document.getElementById("ctxCategories");
+  if (catEl) {
+    catEl.innerHTML = filtered.length
+      ? filtered.map((c, idx) => {
+          const pct = totalFiltered > 0 ? Math.round((Number(c.amount) / totalFiltered) * 100) : 0;
+          const pillCls = pct >= 25 ? "sw-pct-pill-coral" : "sw-pct-pill-lime";
+          return `
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2 border-0">
+              <span class="d-flex align-items-center gap-2 min-w-0">
+                <span class="sw-cat-dot sw-cat-dot-${idx % 8}"></span>
+                <span class="fw-semibold text-truncate" title="${escapeHtml(c.category)}">${escapeHtml(c.category)}</span>
+              </span>
+              <span class="d-flex align-items-center gap-2 flex-shrink-0">
+                <strong class="tabular-nums">₹${Number(c.amount || 0).toFixed(0)}</strong>
+                <span class="${pillCls} tabular-nums">${pct}%</span>
+              </span>
+            </li>
+          `;
+        }).join("")
+      : '<li class="list-group-item px-0 py-2 text-muted border-0">No categorized expenses yet.</li>';
+  }
+}
+
 function updateContextSnapshot(ctx) {
   if (!ctx) return;
-  document.getElementById("ctxIncome").textContent = `₹${Number(ctx.monthly_income).toFixed(0)}`;
-  document.getElementById("ctxEssential").textContent = `₹${Number(ctx.essential_expenses).toFixed(0)}`;
-  document.getElementById("ctxExpense").textContent = `₹${Number(ctx.discretionary_spent).toFixed(0)}`;
-  document.getElementById("ctxGoal").textContent = `₹${Number(ctx.savings_goal).toFixed(0)}`;
-  document.getElementById("availableBufferText").textContent = `₹${Number(ctx.available_budget).toFixed(0)}`;
+  currentCtxState = ctx;
+  currentForecastData = computeClientForecast(ctx);
+
+  const income = Number(ctx.monthly_income || 0);
+  const essential = Number(ctx.essential_expenses || 0);
+  const discretionary = Number(ctx.discretionary_spent || 0);
+  const goal = Number(ctx.savings_goal || 0);
+  const buffer = Number(ctx.available_budget || 0);
+  const totalSpent = essential + discretionary;
+  const cashBalance = income - totalSpent;
+
+  document.getElementById("ctxIncome").textContent = `₹${income.toFixed(0)}`;
+  document.getElementById("ctxEssential").textContent = `₹${essential.toFixed(0)}`;
+  document.getElementById("ctxExpense").textContent = `₹${discretionary.toFixed(0)}`;
+  document.getElementById("ctxGoal").textContent = `₹${goal.toFixed(0)}`;
+  document.getElementById("availableBufferText").textContent = `₹${buffer.toFixed(0)}`;
+  const cashEl = document.getElementById("cashBalanceText");
+  if (cashEl) cashEl.textContent = `₹${cashBalance.toFixed(0)}`;
+  const spentEl = document.getElementById("overviewTotalSpent");
+  if (spentEl) spentEl.textContent = `₹${totalSpent.toFixed(0)}`;
+  const recEl = document.getElementById("ctxRecurring");
+  if (recEl) recEl.textContent = `₹${Number(ctx.recurring_total || 0).toFixed(0)}`;
+
+  renderForecastChart(ctx);
+  renderSpendingAnalysis(ctx);
 }
 
 function renderHistory(rows) {
   const tbody = document.getElementById("historyBody");
   if (!rows || !rows.length) {
-    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted small py-3">No evaluations yet.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted small py-3">No evaluations yet.</td></tr>';
     return;
   }
   tbody.innerHTML = rows.map((r) => `
     <tr>
-      <td>${r.item_name}</td>
-      <td>₹${Number(r.price).toFixed(0)}</td>
-      <td>${r.wait_prob}%</td>
-      <td>${r.buy_now_prob}%</td>
-      <td>${r.avoid_prob}%</td>
-      <td><span class="badge text-bg-secondary">${r.recommendation}</span></td>
+      <td>
+        <div class="fw-semibold">${escapeHtml(r.item_name)}</div>
+        ${r.reasoning ? `<div class="sw-eval-reason text-truncate" title="${escapeHtml(r.reasoning)}">${escapeHtml(r.reasoning)}</div>` : ""}
+      </td>
+      <td class="text-end tabular-nums fw-semibold">₹${Number(r.price || 0).toFixed(0)}</td>
+      <td><span class="badge ${verdictBadgeClass(r.recommendation)}">${escapeHtml(r.recommendation)}</span></td>
+      <td>${sourceBadgeHtml(r.source, "chat")}</td>
+      <td class="small text-muted text-nowrap tabular-nums">${escapeHtml(String(r.created_at || "").slice(0, 16))}</td>
     </tr>
   `).join("");
 }
@@ -275,24 +1785,78 @@ function renderHistory(rows) {
 function renderDocHistory(docs) {
   const tbody = document.getElementById("docHistoryBody");
   if (!docs || !docs.length) {
-    tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted small py-3">No documents scanned yet.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted small py-3">No documents scanned yet.</td></tr>';
     return;
   }
   tbody.innerHTML = docs.map((d) => `
     <tr>
-      <td class="text-truncate" style="max-width: 140px;" title="${d.filename}">${d.filename}</td>
-      <td>₹${Number(d.total_spend).toFixed(0)}</td>
-      <td>₹${Number(d.leakage_total).toFixed(0)}</td>
+      <td class="text-truncate fw-semibold" style="max-width: 170px;" title="${escapeHtml(d.filename)}">
+        <i class="bi bi-file-earmark-check me-1" style="color: #8B46D6;"></i>${escapeHtml(d.filename)}
+      </td>
+      <td class="small text-muted text-nowrap tabular-nums">${escapeHtml(String(d.created_at || "").slice(0, 16))}</td>
+      <td>${sourceBadgeHtml(d.source, "doc")}</td>
+      <td class="text-end tabular-nums fw-bold">₹${Number(d.total_spend || 0).toFixed(0)}</td>
+      <td class="text-end tabular-nums text-muted">₹${Number(d.leakage_total || 0).toFixed(0)}</td>
     </tr>
   `).join("");
 }
 
-document.getElementById("beforeYouBuyForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const btn = document.getElementById("evalSubmitBtn");
-  const item_name = document.getElementById("item_name").value.trim();
-  const price = document.getElementById("item_price").value.trim();
+function renderCoaching(coaching, ctx) {
+  const emptyEl = document.getElementById("coachEmptyState");
+  const resultEl = document.getElementById("coachResult");
+  const listEl = document.getElementById("coachList");
+  const bannerEl = document.getElementById("coachBanner");
+  const overlapEl = document.getElementById("coachOverlapNote");
 
+  if (!coaching) return;
+
+  emptyEl.classList.add("d-none");
+  resultEl.classList.remove("d-none");
+
+  const estTotal = Number(coaching.combined_estimated_monthly_savings || 0);
+  document.getElementById("coachEstimatedTotal").textContent = `₹${estTotal.toFixed(0)}`;
+
+  const badge = document.getElementById("coachSourceBadge");
+  const src = coaching.source || "local_context_fallback";
+  badge.textContent = formatSourceLabel(src, "coach");
+  badge.className = `badge ${src === "sarvam_105b" ? "sw-ai-badge" : "sw-fallback-badge"}`;
+  badge.title = src;
+
+  bannerEl.textContent = coaching.message || "Estimated potential savings only.";
+  overlapEl.textContent = coaching.recurring_overlap_note || "";
+
+  const recs = coaching.recommendations || [];
+  if (!recs.length) {
+    listEl.innerHTML = `
+      <div class="sw-rec-card p-3 small text-muted">
+        No recommendations generated yet. Add income or log transactions/receipts to get tailored coaching.
+      </div>
+    `;
+  } else {
+    listEl.innerHTML = recs.map((r) => `
+      <div class="sw-rec-card p-3">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+          <div class="fw-bold text-dark">${escapeHtml(r.title)}</div>
+          <span class="badge rounded-pill ${priorityBadgeClass(r.priority)}">${escapeHtml(r.priority || "Medium")}</span>
+        </div>
+        <div class="small text-muted mb-2">
+          Category: <strong class="text-dark">${escapeHtml(r.category_label || r.category)}</strong> ·
+          Est. potential: <strong style="color: #3D9121;" class="tabular-nums">₹${Number(r.estimated_monthly_savings || 0).toFixed(0)}/mo</strong>
+        </div>
+        <div class="small mb-1 text-dark">${escapeHtml(r.action)}</div>
+        <div class="small text-muted">${escapeHtml(r.reason)}</div>
+      </div>
+    `).join("");
+  }
+
+  if (ctx) updateContextSnapshot(ctx);
+}
+
+let evalInFlight = false;
+async function runBeforeYouBuyEvaluation(item_name, price) {
+  if (evalInFlight) return;
+  evalInFlight = true;
+  const btn = document.getElementById("evalSubmitBtn");
   btn.disabled = true;
   btn.textContent = "Checking...";
 
@@ -302,82 +1866,799 @@ document.getElementById("beforeYouBuyForm").addEventListener("submit", async (e)
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ item_name, price })
     });
-    const data = await res.json();
+    const data = await parseJsonSafe(res);
     if (!res.ok) {
       alert(data.error || "Could not evaluate purchase.");
       return;
     }
 
     const probs = data.evaluation.probabilities;
+    const source = data.evaluation.source;
     document.getElementById("probWait").textContent = `${probs.wait}%`;
     document.getElementById("probBuy").textContent = `${probs.buy_now}%`;
     document.getElementById("probAvoid").textContent = `${probs.avoid}%`;
-    document.getElementById("evalRecommendation").textContent = data.evaluation.recommendation;
-    document.getElementById("evalReasoning").textContent = data.evaluation.reasoning;
-    document.getElementById("evalSource").textContent = data.evaluation.source;
-    document.getElementById("evalResult").classList.remove("d-none");
+    document.getElementById("probWaitBar").style.width = `${probs.wait}%`;
+    document.getElementById("probBuyBar").style.width = `${probs.buy_now}%`;
+    document.getElementById("probAvoidBar").style.width = `${probs.avoid}%`;
 
+    const recEl = document.getElementById("evalRecommendation");
+    recEl.textContent = data.evaluation.recommendation_label || data.evaluation.recommendation;
+    recEl.className = `badge ${verdictBadgeClass(data.evaluation.recommendation)}`;
+    document.getElementById("evalReasoning").textContent = data.evaluation.reasoning;
+
+    const badge = document.getElementById("evalSourceBadge");
+    badge.textContent = formatSourceLabel(source, "chat");
+    badge.title = source || "local_context_fallback";
+    badge.className = `badge ${isSarvamChatSource(source) ? "sw-ai-badge" : "sw-fallback-badge"}`;
+
+    document.getElementById("evalResult").classList.remove("d-none");
     updateContextSnapshot(data.context);
     renderHistory(data.history);
+  } catch (err) {
+    alert(`Network error while evaluating: ${err.message}`);
   } finally {
+    evalInFlight = false;
     btn.disabled = false;
     btn.textContent = "Evaluate";
   }
+}
+
+document.getElementById("preferredLanguageSelect")?.addEventListener("change", async (e) => {
+  const preferred_language = e.target.value;
+  try {
+    const res = await fetch("{{ url_for('update_language_preference') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preferred_language })
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      alert(data.error || "Could not update language preference.");
+      return;
+    }
+    const insightEl = document.getElementById("dashboardInsightBanner");
+    if (insightEl && data.dashboard_insight) {
+      insightEl.textContent = data.dashboard_insight;
+    }
+    updateContextSnapshot(data.context);
+    if (!document.getElementById("coachResult")?.classList.contains("d-none")) {
+      document.getElementById("coachGenerateBtn")?.click();
+    }
+  } catch (err) {
+    alert(`Network error while updating language: ${err.message}`);
+  }
 });
 
-document.getElementById("docAnalyzeForm").addEventListener("submit", async (e) => {
+document.getElementById("beforeYouBuyForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const btn = document.getElementById("docSubmitBtn");
-  const fileInput = document.getElementById("documentFile");
-  const importChecked = document.getElementById("importTransactions").checked;
+  const item_name = document.getElementById("item_name").value.trim();
+  const price = document.getElementById("item_price").value.trim();
+  await runBeforeYouBuyEvaluation(item_name, price);
+});
 
-  if (!fileInput.files.length) return;
-
-  const formData = new FormData();
-  formData.append("document", fileInput.files[0]);
-  formData.append("import_transactions", importChecked ? "true" : "false");
-
+document.getElementById("coachGenerateBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("coachGenerateBtn");
   btn.disabled = true;
-  btn.textContent = "Analyzing...";
+  btn.textContent = "Generating...";
+
+  try {
+    const res = await fetch("{{ url_for('savings_coach_route') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" }
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      alert(data.error || "Could not generate savings recommendations.");
+      return;
+    }
+    renderCoaching(data.coaching, data.context);
+  } catch (err) {
+    alert(`Network error while generating coaching plan: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-stars me-1"></i>Generate Plan';
+  }
+});
+
+// Sarvam Saaras Voice Expense
+let voiceRecorder = null;
+let voiceChunks = [];
+let voiceSaveInFlight = false;
+
+const voiceRecordBtn = document.getElementById("voiceRecordBtn");
+const voiceRecBadge = document.getElementById("voiceRecordingBadge");
+const voiceStatus = document.getElementById("voiceStatus");
+const voiceConfirmBox = document.getElementById("voiceConfirmBox");
+const voiceConfirmBtn = document.getElementById("voiceConfirmBtn");
+const voiceCancelBtn = document.getElementById("voiceCancelBtn");
+
+function setVoiceRecordingUi(isRec) {
+  if (voiceRecBadge) {
+    voiceRecBadge.classList.toggle("d-none", !isRec);
+    voiceRecBadge.classList.toggle("d-inline-flex", isRec);
+  }
+  if (voiceRecordBtn) {
+    voiceRecordBtn.classList.toggle("is-recording", isRec);
+  }
+}
+
+function resetVoiceButton() {
+  if (!voiceRecordBtn) return;
+  voiceRecordBtn.disabled = false;
+  setVoiceRecordingUi(false);
+  voiceRecordBtn.textContent = "Mic: Record";
+}
+
+voiceRecordBtn?.addEventListener("click", async () => {
+  if (voiceRecorder && voiceRecorder.state === "recording") {
+    voiceRecorder.stop();
+    voiceRecordBtn.disabled = true;
+    setVoiceRecordingUi(false);
+    voiceRecordBtn.textContent = "Transcribing...";
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    voiceStatus.textContent = "Microphone recording is not supported in this browser.";
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    voiceChunks = [];
+    const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
+    voiceRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+    voiceRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) voiceChunks.push(e.data);
+    };
+
+    voiceRecorder.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      const blobType = voiceRecorder.mimeType || "audio/webm";
+      const ext = blobType.includes("ogg") ? "ogg" : blobType.includes("mp4") ? "mp4" : "webm";
+      const blob = new Blob(voiceChunks, { type: blobType });
+
+      if (blob.size === 0) {
+        voiceStatus.textContent = "No audio captured. Please try speaking again.";
+        resetVoiceButton();
+        return;
+      }
+
+      const fd = new FormData();
+      fd.append("audio", blob, `voice_expense.${ext}`);
+      fd.append("language_code", document.getElementById("voiceLangSelect").value);
+
+      try {
+        const res = await fetch("{{ url_for('voice_expense_parse') }}", {
+          method: "POST",
+          body: fd
+        });
+        const data = await parseJsonSafe(res);
+        if (!res.ok) {
+          voiceStatus.textContent = data.error || "Could not transcribe voice expense.";
+          return;
+        }
+
+        const draft = data.draft || {};
+        document.getElementById("voiceTranscriptText").textContent = draft.transcript || "";
+        document.getElementById("voiceDescInput").value = draft.description || "";
+        document.getElementById("voiceAmountInput").value = draft.amount ?? "";
+        document.getElementById("voiceDateInput").value = draft.date || "";
+        document.getElementById("voiceCategoryInput").value = draft.category || "General";
+        document.getElementById("voiceTypeInput").value = draft.tx_type || "expense";
+        voiceConfirmBox.classList.remove("d-none");
+
+        voiceStatus.textContent = draft.missing_amount
+          ? "Amount not detected in speech — enter ₹ before confirming."
+          : "Review the transcript and fields, then click Confirm & Save.";
+      } catch (err) {
+        voiceStatus.textContent = `Network error during transcription: ${err.message}`;
+      } finally {
+        resetVoiceButton();
+      }
+    };
+
+    voiceRecorder.start();
+    setVoiceRecordingUi(true);
+    voiceRecordBtn.textContent = "Stop Recording";
+    voiceStatus.textContent = "Listening... click Stop Recording when finished.";
+  } catch (err) {
+    voiceStatus.textContent = `Microphone error: ${err.message}`;
+    resetVoiceButton();
+  }
+});
+
+voiceCancelBtn?.addEventListener("click", () => {
+  voiceConfirmBox.classList.add("d-none");
+  voiceStatus.textContent = "Voice draft discarded.";
+});
+
+voiceConfirmBtn?.addEventListener("click", async () => {
+  if (voiceSaveInFlight) return;
+  const payload = {
+    description: document.getElementById("voiceDescInput").value.trim(),
+    amount: document.getElementById("voiceAmountInput").value.trim(),
+    date: document.getElementById("voiceDateInput").value.trim(),
+    category: document.getElementById("voiceCategoryInput").value.trim(),
+    tx_type: document.getElementById("voiceTypeInput").value
+  };
+
+  voiceSaveInFlight = true;
+  voiceConfirmBtn.disabled = true;
+  voiceConfirmBtn.textContent = "Saving...";
+
+  try {
+    const res = await fetch("{{ url_for('voice_expense_confirm') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      voiceStatus.textContent = data.error || "Could not save voice expense.";
+      return;
+    }
+
+    updateContextSnapshot(data.context);
+    voiceConfirmBox.classList.add("d-none");
+    voiceStatus.textContent = `Saved ${data.transaction.title} (₹${Number(data.transaction.amount).toFixed(0)}).`;
+  } catch (err) {
+    voiceStatus.textContent = `Network error while saving: ${err.message}`;
+  } finally {
+    voiceSaveInFlight = false;
+    voiceConfirmBtn.disabled = false;
+    voiceConfirmBtn.textContent = "Confirm & Save";
+  }
+});
+
+// Scan & Understand – Document Analysis with clear states
+document.getElementById("docAnalyzeForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fileInput = document.getElementById("documentFile");
+  const file = fileInput?.files?.[0];
+  const stateNotice = document.getElementById("docStateNotice");
+  if (!file) return;
+
+  const btn = document.getElementById("docSubmitBtn");
+  btn.disabled = true;
+  btn.textContent = "Extracting...";
+  if (stateNotice) {
+    stateNotice.textContent = `Uploading and analyzing ${file.name}...`;
+    stateNotice.className = "small text-muted mt-2";
+  }
+
+  const fd = new FormData();
+  fd.append("document", file);
+  fd.append(
+    "import_transactions",
+    document.getElementById("importTransactions")?.checked ? "true" : "false"
+  );
 
   try {
     const res = await fetch("{{ url_for('analyze_document_route') }}", {
       method: "POST",
-      body: formData
+      body: fd
     });
-    const data = await res.json();
+    const data = await parseJsonSafe(res);
     if (!res.ok) {
-      alert(data.error || "Could not analyze document.");
+      if (stateNotice) {
+        stateNotice.textContent = data.error || "Document extraction failed.";
+        stateNotice.className = "small text-danger mt-2";
+      }
       return;
     }
 
-    const rep = data.report;
-    document.getElementById("docFilename").textContent = rep.filename;
-    document.getElementById("docSource").textContent = rep.source;
-    document.getElementById("docTotal").textContent = `₹${Number(rep.total_spend).toFixed(0)}`;
-    document.getElementById("docLeakage").textContent = `₹${Number(rep.leakage_total).toFixed(0)}`;
+    const report = data.report || {};
+    const source = report.source || "local_document_parser";
+    document.getElementById("docFilename").textContent = report.filename || file.name;
+
+    const srcBadge = document.getElementById("docSource");
+    srcBadge.textContent = formatSourceLabel(source, "doc");
+    srcBadge.title = source;
+    srcBadge.className = `badge ${isSarvamDocSource(source) ? "sw-ai-badge" : "sw-fallback-badge"}`;
+
+    document.getElementById("docTotal").textContent = `₹${Number(report.total_spend || 0).toFixed(0)}`;
+    document.getElementById("docLeakage").textContent = `₹${Number(report.leakage_total || 0).toFixed(0)}`;
 
     const catList = document.getElementById("docCategories");
-    catList.innerHTML = (rep.category_breakdown || []).map((c) => `
-      <li class="list-group-item d-flex justify-content-between px-0 py-1">
-        <span>${c.category}</span>
-        <strong>₹${Number(c.amount).toFixed(0)}</strong>
-      </li>
-    `).join("");
+    const breakdown = report.category_breakdown || [];
+    catList.innerHTML = breakdown.length
+      ? breakdown.map((c) => `
+          <li class="list-group-item d-flex justify-content-between px-0 py-1">
+            <span>${escapeHtml(c.category)}</span>
+            <strong class="tabular-nums">₹${Number(c.amount || 0).toFixed(0)}</strong>
+          </li>
+        `).join("")
+      : '<li class="list-group-item px-0 py-1 text-muted">No line items extracted.</li>';
 
-    const hl = document.getElementById("docHighlights");
-    hl.innerHTML = (rep.highlights && rep.highlights.length)
-      ? rep.highlights.map((h) => `<div>• ${h}</div>`).join("")
-      : "No major spending anomalies detected.";
+    const highlights = report.highlights || [];
+    document.getElementById("docHighlights").textContent =
+      highlights.join(" ") || "Document analyzed.";
+
+    const syncEl = document.getElementById("docSyncStatus");
+    if (syncEl) {
+      const parts = [];
+      if (data.duplicate_scan) parts.push("duplicate scan skipped from history");
+      if (data.imported_count) parts.push(`${data.imported_count} transaction(s) added`);
+      if (data.skipped_duplicates) parts.push(`${data.skipped_duplicates} duplicate item(s) skipped`);
+      if (typeof data.buffer_delta === "number") {
+        const sign = data.buffer_delta >= 0 ? "+" : "";
+        parts.push(`buffer ${sign}₹${data.buffer_delta.toFixed(0)}`);
+      }
+      syncEl.textContent = parts.length ? `Synced: ${parts.join(" · ")}.` : "Preview only (not imported).";
+      syncEl.classList.remove("d-none");
+    }
+
+    if (stateNotice) {
+      stateNotice.textContent = data.duplicate_scan
+        ? "Identical scan already recorded today — showing results without duplicating history."
+        : "Extraction complete.";
+      stateNotice.className = "small text-success mt-2";
+    }
 
     document.getElementById("docResult").classList.remove("d-none");
-
     updateContextSnapshot(data.context);
     renderDocHistory(data.recent_documents);
+  } catch (err) {
+    if (stateNotice) {
+      stateNotice.textContent = `Network error while analyzing document: ${err.message}`;
+      stateNotice.className = "small text-danger mt-2";
+    }
   } finally {
     btn.disabled = false;
-    btn.textContent = "Analyze Document";
+    btn.innerHTML = '<i class="bi bi-cpu me-1"></i>Analyze Document';
   }
 });
+
+// Clear Document History
+document.getElementById("clearDocHistoryBtn")?.addEventListener("click", async () => {
+  const btn = document.getElementById("clearDocHistoryBtn");
+  const feedback = document.getElementById("docHistoryFeedback");
+  btn.disabled = true;
+
+  try {
+    const res = await fetch("{{ url_for('clear_document_history') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" }
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      alert(data.error || "Could not clear document history.");
+      return;
+    }
+    renderDocHistory(data.recent_documents || []);
+    updateContextSnapshot(data.context);
+    if (feedback) {
+      feedback.textContent = `Cleared ${data.deleted_count || 0} scan record(s).`;
+      feedback.classList.remove("d-none");
+    }
+  } catch (err) {
+    alert(`Network error while clearing history: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// Daily Savings Challenge & Reminder Alarm (single source of truth)
+let savingsReminderState = readJsonScriptTag("savingsReminderInitData");
+let reminderTriggerInFlight = false;
+let reminderSaveInFlight = false;
+
+function getClientDateStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function getClientTimeStr() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function formatInrWholeOrDec(val) {
+  const num = Number(val || 0);
+  return Number.isInteger(num) ? `₹${num}` : `₹${num.toFixed(2)}`;
+}
+
+function playReminderChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [523.25, 659.25, 783.99];
+    const start = ctx.currentTime;
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, start + idx * 0.18);
+      gain.gain.setValueAtTime(0.001, start + idx * 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.14, start + idx * 0.18 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + idx * 0.18 + 0.32);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start + idx * 0.18);
+      osc.stop(start + idx * 0.18 + 0.34);
+    });
+    setTimeout(() => ctx.close?.(), 1200);
+  } catch (_) {
+    // Ignore autoplay restrictions silently.
+  }
+}
+
+function updateNotifPermissionButton() {
+  const btn = document.getElementById("reminderNotifBtn");
+  if (!btn) return;
+  if (!("Notification" in window) || Notification.permission !== "default") {
+    btn.classList.add("d-none");
+    return;
+  }
+  btn.classList.remove("d-none");
+}
+
+function showReminderBanner(state, isTest = false, extraNote = "") {
+  const banner = document.getElementById("reminderAlarmBanner");
+  const textEl = document.getElementById("reminderAlarmText");
+  const savedBtn = document.getElementById("reminderAlarmSavedBtn");
+  if (!banner || !textEl) return;
+
+  const prefix = isTest ? "[Test Alarm] " : "";
+  const noteSuffix = extraNote ? ` (${extraNote})` : "";
+  textEl.textContent =
+    `${prefix}Day ${state.day_number} savings alarm! Set aside ${formatInrWholeOrDec(state.suggested_amount)} today ` +
+    `(tomorrow: ${formatInrWholeOrDec(state.next_amount)}).${noteSuffix}`;
+  if (savedBtn) {
+    savedBtn.classList.toggle("d-none", Boolean(state.already_saved_today));
+    savedBtn.textContent = `Mark Saved (${formatInrWholeOrDec(state.suggested_amount)})`;
+  }
+  banner.classList.remove("d-none");
+}
+
+function sendBrowserReminderNotification(state, isTest = false) {
+  if (!("Notification" in window)) return "Browser notifications unsupported";
+  if (Notification.permission !== "granted") {
+    return `Browser alerts: ${Notification.permission}`;
+  }
+  try {
+    const title = isTest
+      ? "SpendWise Daily Savings Alarm (Test)"
+      : `SpendWise Savings Alarm — Day ${state.day_number}`;
+    const body = `Time to save ${formatInrWholeOrDec(state.suggested_amount)} today. Tomorrow steps up to ${formatInrWholeOrDec(state.next_amount)}.`;
+    new Notification(title, { body });
+    return "Browser notification sent";
+  } catch (_) {
+    return "In-page banner displayed";
+  }
+}
+
+function renderSavingsReminder(state, statusOverride = null) {
+  if (!state) return;
+  savingsReminderState = state;
+
+  const badge = document.getElementById("reminderStateBadge");
+  const toggle = document.getElementById("reminderEnabledSwitch");
+  if (badge) {
+    badge.textContent = state.is_enabled ? "Active" : "Paused";
+    badge.className = `badge ${state.is_enabled ? "sw-ai-badge" : "sw-fallback-badge"}`;
+  }
+  if (toggle) toggle.checked = Boolean(state.is_enabled);
+
+  document.getElementById("reminderDayNum").textContent = String(state.day_number);
+  document.getElementById("reminderTodayAmount").textContent = formatInrWholeOrDec(state.suggested_amount);
+  document.getElementById("reminderNextAmount").textContent = formatInrWholeOrDec(state.next_amount);
+  document.getElementById("reminderTotalSaved").textContent = formatInrWholeOrDec(state.total_saved);
+
+  // Sync Gamified Savings, Goal card, & header bell dot
+  const gamSaved = document.getElementById("gamifiedSavedTotal");
+  if (gamSaved) gamSaved.textContent = formatInrWholeOrDec(state.total_saved);
+  const goalSaved = document.getElementById("goalProgressSaved");
+  if (goalSaved) goalSaved.textContent = formatInrWholeOrDec(state.total_saved);
+  const missionAmt = document.getElementById("missionTargetAmt");
+  if (missionAmt) missionAmt.textContent = formatInrWholeOrDec(state.suggested_amount);
+  const missionBtn = document.getElementById("missionCompleteBtn");
+  if (missionBtn) {
+    missionBtn.disabled = Boolean(state.already_saved_today);
+    missionBtn.textContent = state.already_saved_today ? "Saved ✓" : "Mark Saved";
+    missionBtn.className = `btn btn-sm ${state.already_saved_today ? "btn-outline-secondary" : "btn-dark"} px-3 flex-shrink-0`;
+  }
+  const bellDot = document.getElementById("headerBellDot");
+  if (bellDot) {
+    bellDot.classList.toggle("d-none", !(state.is_enabled && !state.already_saved_today));
+  }
+  if (currentCtxState) {
+    const goalBase = Number(currentCtxState.savings_goal || 0) || 1;
+    const goalPct = Math.min(100, Math.round((Number(state.total_saved || 0) / goalBase) * 100));
+    const goalBar = document.getElementById("overviewGoalBar");
+    const goalPctEl = document.getElementById("overviewGoalPct");
+    if (goalBar) goalBar.style.width = `${goalPct}%`;
+    if (goalPctEl) goalPctEl.textContent = `${goalPct}%`;
+  }
+
+  document.getElementById("reminderTimeInput").value = state.reminder_time || "20:00";
+  document.getElementById("reminderStartInput").value = Number(state.start_amount ?? 50);
+  document.getElementById("reminderIncrementInput").value = Number(state.daily_increment ?? 50);
+
+  const savedBtn = document.getElementById("reminderMarkSavedBtn");
+  if (savedBtn) {
+    savedBtn.disabled = Boolean(state.already_saved_today);
+    savedBtn.textContent = state.already_saved_today ? "Saved Today ✓" : "Mark Saved Today";
+    savedBtn.className = `btn btn-sm px-3 ${state.already_saved_today ? "btn-outline-success" : "btn-success"}`;
+  }
+
+  const alarmSavedBtn = document.getElementById("reminderAlarmSavedBtn");
+  if (alarmSavedBtn) {
+    alarmSavedBtn.classList.toggle("d-none", Boolean(state.already_saved_today));
+    alarmSavedBtn.textContent = `Mark Saved (${formatInrWholeOrDec(state.suggested_amount)})`;
+  }
+
+  const statusEl = document.getElementById("reminderStatus");
+  if (statusEl) {
+    if (statusOverride) {
+      statusEl.textContent = statusOverride;
+    } else if (!state.is_enabled) {
+      statusEl.textContent = "Reminder is paused. Toggle on to receive daily alerts.";
+    } else if (state.already_saved_today) {
+      statusEl.textContent =
+        `Great job! Today's ${formatInrWholeOrDec(state.suggested_amount)} is marked saved. ` +
+        `Tomorrow's target: ${formatInrWholeOrDec(state.next_amount)}.`;
+    } else if (state.already_triggered_today) {
+      statusEl.textContent =
+        `Triggered today (${state.reminder_time}). Tomorrow's target: ${formatInrWholeOrDec(state.next_amount)}.`;
+    } else {
+      statusEl.textContent =
+        `Next alert at ${state.reminder_time} — suggest saving ${formatInrWholeOrDec(state.suggested_amount)} ` +
+        `(+${formatInrWholeOrDec(state.daily_increment)}/day).`;
+    }
+  }
+
+  if (currentCtxState) renderForecastChart(currentCtxState);
+}
+
+async function syncSavingsReminderWithClientDate() {
+  try {
+    const res = await fetch(
+      `{{ url_for('get_savings_reminder_route') }}?client_date=${encodeURIComponent(getClientDateStr())}`
+    );
+    const data = await parseJsonSafe(res);
+    if (res.ok && data.reminder) {
+      renderSavingsReminder(data.reminder);
+    }
+  } catch (_) {
+    // Keep existing rendered state on transient errors.
+  }
+}
+
+async function checkSavingsReminderAlarm() {
+  if (!savingsReminderState || reminderTriggerInFlight) return;
+  const clientDate = getClientDateStr();
+
+  if (savingsReminderState.today_date && savingsReminderState.today_date !== clientDate) {
+    await syncSavingsReminderWithClientDate();
+    return;
+  }
+
+  if (!savingsReminderState.is_enabled || savingsReminderState.already_triggered_today) {
+    return;
+  }
+
+  if (getClientTimeStr() < (savingsReminderState.reminder_time || "20:00")) {
+    return;
+  }
+
+  reminderTriggerInFlight = true;
+  try {
+    const res = await fetch("{{ url_for('trigger_savings_reminder_route') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ client_date: clientDate })
+    });
+    const data = await parseJsonSafe(res);
+    if (res.ok && data.reminder) {
+      const notifStatus = sendBrowserReminderNotification(data.reminder, false);
+      renderSavingsReminder(
+        data.reminder,
+        `Alarm triggered for Day ${data.reminder.day_number}: ${formatInrWholeOrDec(data.reminder.suggested_amount)} (${notifStatus}).`
+      );
+      showReminderBanner(data.reminder, false, notifStatus);
+      playReminderChime();
+    }
+  } catch (_) {
+    // Retry on next interval.
+  } finally {
+    reminderTriggerInFlight = false;
+  }
+}
+
+document.getElementById("savingsReminderForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("reminderSaveBtn");
+  btn.disabled = true;
+
+  try {
+    const res = await fetch("{{ url_for('save_savings_reminder_route') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reminder_time: document.getElementById("reminderTimeInput").value,
+        start_amount: document.getElementById("reminderStartInput").value,
+        daily_increment: document.getElementById("reminderIncrementInput").value,
+        is_enabled: document.getElementById("reminderEnabledSwitch").checked,
+        client_date: getClientDateStr(),
+        client_time: getClientTimeStr()
+      })
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      alert(data.error || "Could not save reminder settings.");
+      return;
+    }
+    renderSavingsReminder(data.reminder, `Saved! Daily alarm set for ${data.reminder.reminder_time}.`);
+    await checkSavingsReminderAlarm();
+  } catch (err) {
+    alert(`Network error while saving reminder: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("reminderEnabledSwitch")?.addEventListener("change", async (e) => {
+  const isEnabled = e.target.checked;
+  try {
+    const res = await fetch("{{ url_for('toggle_savings_reminder_route') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_enabled: isEnabled, client_date: getClientDateStr() })
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      e.target.checked = !isEnabled;
+      alert(data.error || "Could not update reminder status.");
+      return;
+    }
+    renderSavingsReminder(data.reminder);
+    if (!isEnabled) {
+      document.getElementById("reminderAlarmBanner")?.classList.add("d-none");
+    } else {
+      await checkSavingsReminderAlarm();
+    }
+  } catch (err) {
+    e.target.checked = !isEnabled;
+    alert(`Network error while toggling reminder: ${err.message}`);
+  }
+});
+
+async function markReminderSavedToday() {
+  if (reminderSaveInFlight || savingsReminderState?.already_saved_today) return;
+  reminderSaveInFlight = true;
+  const btns = [
+    document.getElementById("reminderMarkSavedBtn"),
+    document.getElementById("reminderAlarmSavedBtn"),
+    document.getElementById("missionCompleteBtn")
+  ];
+  btns.forEach((b) => { if (b) b.disabled = true; });
+
+  try {
+    const res = await fetch("{{ url_for('mark_savings_reminder_saved_route') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ client_date: getClientDateStr() })
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      alert(data.error || "Could not mark today as saved.");
+      btns.forEach((b) => { if (b) b.disabled = false; });
+      return;
+    }
+    renderSavingsReminder(data.reminder);
+    document.getElementById("reminderAlarmBanner")?.classList.add("d-none");
+  } catch (err) {
+    alert(`Network error while saving progress: ${err.message}`);
+    btns.forEach((b) => { if (b) b.disabled = false; });
+  } finally {
+    reminderSaveInFlight = false;
+  }
+}
+
+document.getElementById("reminderMarkSavedBtn")?.addEventListener("click", markReminderSavedToday);
+document.getElementById("reminderAlarmSavedBtn")?.addEventListener("click", markReminderSavedToday);
+document.getElementById("missionCompleteBtn")?.addEventListener("click", markReminderSavedToday);
+
+document.getElementById("reminderAlarmDismissBtn")?.addEventListener("click", () => {
+  document.getElementById("reminderAlarmBanner")?.classList.add("d-none");
+});
+
+document.getElementById("reminderTestBtn")?.addEventListener("click", () => {
+  if (!savingsReminderState) return;
+  const notifStatus = sendBrowserReminderNotification(savingsReminderState, true);
+  showReminderBanner(savingsReminderState, true, notifStatus);
+  playReminderChime();
+});
+
+document.getElementById("reminderNotifBtn")?.addEventListener("click", async () => {
+  if (!("Notification" in window)) return;
+  try {
+    await Notification.requestPermission();
+  } finally {
+    updateNotifPermissionButton();
+  }
+});
+
+document.getElementById("reminderResetBtn")?.addEventListener("click", async () => {
+  const startAmt = formatInrWholeOrDec(savingsReminderState?.start_amount ?? 50);
+  if (!confirm(`Reset your daily savings streak and saved total back to Day 1 (${startAmt})?`)) {
+    return;
+  }
+  try {
+    const res = await fetch("{{ url_for('reset_savings_reminder_route') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ client_date: getClientDateStr() })
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      alert(data.error || "Could not reset reminder.");
+      return;
+    }
+    document.getElementById("reminderAlarmBanner")?.classList.add("d-none");
+    renderSavingsReminder(
+      data.reminder,
+      `Reset to Day 1 (${formatInrWholeOrDec(data.reminder.suggested_amount)}).`
+    );
+  } catch (err) {
+    alert(`Network error while resetting reminder: ${err.message}`);
+  }
+});
+
+// Forecast tab switching
+document.querySelectorAll("[data-forecast-mode]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-forecast-mode]").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentForecastMode = btn.getAttribute("data-forecast-mode") || "spending";
+    if (currentCtxState) renderForecastChart(currentCtxState);
+  });
+});
+
+// Spending category filter switching
+document.querySelectorAll("[data-cat-filter]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-cat-filter]").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentCatFilter = btn.getAttribute("data-cat-filter") || "all";
+    if (currentCtxState) renderSpendingAnalysis(currentCtxState);
+  });
+});
+
+// Header nav active state
+document.querySelectorAll(".sw-nav-chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll(".sw-nav-chip").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active");
+  });
+});
+
+// Apply static data-width attributes cleanly
+document.querySelectorAll("[data-width]").forEach((el) => {
+  el.style.width = `${Math.min(100, Math.max(0, Number(el.getAttribute("data-width") || 0)))}%`;
+});
+
+// Bootstrap state, charts & reminder scheduler
+currentCtxState = readJsonScriptTag("dashboardCtxInitData");
+currentCategoryTypeRows = readJsonScriptTag("categoryTypeTotalsInitData") || [];
+currentForecastData = readJsonScriptTag("monthForecastInitData");
+
+if (currentCtxState) {
+  renderForecastChart(currentCtxState);
+  renderSpendingAnalysis(currentCtxState);
+}
+
+if (document.getElementById("savingsReminderCard")) {
+  updateNotifPermissionButton();
+  syncSavingsReminderWithClientDate().then(() => checkSavingsReminderAlarm());
+  setInterval(checkSavingsReminderAlarm, 15000);
+}
 </script>
 {% endblock %}
