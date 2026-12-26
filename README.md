@@ -1,4 +1,4 @@
-# 💜 SpendWise AI – Your Personal AI Financial Assistant
+# SpendWise AI – Your Personal AI Financial Assistant
 
 **Spend smarter. Save better. Build healthier financial habits.**
 
