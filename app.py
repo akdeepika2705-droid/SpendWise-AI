@@ -15,6 +15,7 @@ from flask import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from buying_season_advisor import advise_buying_season
 from document_analyzer import allowed_document, analyze_document
 from prism_evaluator import compute_financial_context, evaluate_purchase_with_prism
 from sarvam_translator import (
@@ -31,6 +32,12 @@ from savings_reminder import (
     reset_savings_reminder,
     save_savings_reminder,
     set_savings_reminder_enabled,
+)
+from trip_finder import (
+    build_all_destinations_speech_text,
+    build_destination_speech_text,
+    find_trips_with_sarvam,
+    synthesize_trip_voice,
 )
 from voice_expense import parse_expense_from_transcript, transcribe_voice_audio
 
@@ -1053,6 +1060,161 @@ def reset_savings_reminder_route():
             client_date=payload.get("client_date"),
         )
     return jsonify({"reminder": reminder})
+
+
+@app.route("/api/buying-season-advisor", methods=["POST"])
+@login_required
+def buying_season_advisor_route():
+    payload = request.get_json(silent=True) or request.form
+    product_name = str(payload.get("product_name") or payload.get("product") or "").strip()
+    current_price_raw = payload.get("current_price")
+
+    current_price = None
+    if current_price_raw is not None and str(current_price_raw).strip() != "":
+        try:
+            current_price = float(str(current_price_raw).replace(",", "").strip())
+            if current_price <= 0:
+                return jsonify({"error": "Observed price must be greater than ₹0."}), 400
+        except (TypeError, ValueError):
+            return jsonify({"error": "Observed price must be a valid number."}), 400
+
+    try:
+        advice = advise_buying_season(product_name, current_price=current_price)
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+
+    with get_db_connection() as conn:
+        lang = _current_user_language(conn, session["user_id"])
+
+    if lang != "English":
+        advice = translate_fields(
+            advice,
+            [
+                "category",
+                "recommended_season",
+                "demand_summary",
+                "why_wait",
+                "target_price_advice",
+                "disclaimer",
+            ],
+            lang,
+        )
+        advice["timing_signal_label"] = translate_text(
+            str(advice.get("timing_signal") or ""), lang
+        )
+        advice["buying_tips"] = [
+            translate_text(tip, lang) for tip in (advice.get("buying_tips") or [])
+        ]
+
+    return jsonify({"language": lang, "advice": advice})
+
+
+@app.route("/api/trip-finder/search", methods=["POST"])
+@login_required
+def trip_finder_search_route():
+    payload = request.get_json(silent=True) or request.form
+    try:
+        budget = float(str(payload.get("budget") or "").replace(",", "").strip())
+    except (TypeError, ValueError):
+        return jsonify({"error": "Please enter a valid travel budget in INR."}), 400
+
+    raw_travellers = payload.get("travellers")
+    try:
+        travellers = int(raw_travellers) if raw_travellers not in (None, "") else 1
+    except (TypeError, ValueError):
+        return jsonify({"error": "Number of travellers must be a whole number."}), 400
+
+    raw_days = payload.get("duration_days")
+    try:
+        duration_days = int(raw_days) if raw_days not in (None, "") else 5
+    except (TypeError, ValueError):
+        return jsonify({"error": "Trip duration must be a whole number of days."}), 400
+
+    departure_city = str(payload.get("departure_city") or "").strip()
+    preferences = str(payload.get("preferences") or "").strip()
+    travel_month = str(payload.get("travel_month") or "").strip()
+
+    try:
+        plan = find_trips_with_sarvam(
+            budget=budget,
+            departure_city=departure_city,
+            preferences=preferences,
+            travellers=travellers,
+            duration_days=duration_days,
+            travel_month=travel_month,
+        )
+        return jsonify({"plan": plan})
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+
+
+@app.route("/api/trip-finder/listen", methods=["POST"])
+@login_required
+def trip_finder_listen_route():
+    payload = request.get_json(silent=True) or {}
+    language = str(payload.get("language") or "English").strip()
+    if language not in {"English", "Tamil", "Hindi"}:
+        return jsonify({"error": "Choose English, Tamil, or Hindi for voice output."}), 400
+
+    query = payload.get("query") if isinstance(payload.get("query"), dict) else None
+    destination = payload.get("destination")
+    destinations = payload.get("destinations")
+
+    text = ""
+    scope = "custom"
+    if isinstance(destination, dict):
+        text = build_destination_speech_text(destination, query=query, include_note=True)
+        scope = "destination"
+    elif isinstance(destinations, list) and destinations:
+        text = build_all_destinations_speech_text(destinations[:4], query=query)
+        scope = "all"
+    else:
+        text = str(payload.get("text") or "").strip()
+
+    if not text:
+        return jsonify({"error": "No destination recommendation details available to read aloud."}), 400
+
+    result = synthesize_trip_voice(text, language_label=language)
+    if not result.get("ok"):
+        return jsonify({"error": result.get("error", "Voice synthesis failed.")}), 502
+    result["scope"] = scope
+    return jsonify(result)
+
+
+@app.route("/api/goals/set", methods=["POST"])
+@login_required
+def set_monthly_savings_goal_route():
+    payload = request.get_json(silent=True) or {}
+    try:
+        goal_amount = float(str(payload.get("monthly_savings_goal") or "").replace(",", "").strip())
+    except (TypeError, ValueError):
+        return jsonify({"error": "Please enter a valid savings goal amount."}), 400
+
+    if goal_amount <= 0 or goal_amount > 50_000_000:
+        return jsonify({"error": "Monthly savings goal must be greater than ₹0."}), 400
+
+    goal_amount = round(goal_amount, 2)
+    goal_label = str(payload.get("goal_label") or "").strip()[:100]
+
+    with get_db_connection() as conn:
+        conn.execute(
+            "UPDATE users SET monthly_savings_goal = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?",
+            (goal_amount, session["user_id"]),
+        )
+        conn.commit()
+        ctx = compute_financial_context(conn, session["user_id"])
+        lang = _current_user_language(conn, session["user_id"])
+
+    session["monthly_savings_goal"] = goal_amount
+    return jsonify(
+        {
+            "saved": True,
+            "monthly_savings_goal": goal_amount,
+            "goal_label": goal_label,
+            "dashboard_insight": _build_dashboard_insight(ctx, lang),
+            "context": ctx,
+        }
+    )
 
 
 @app.route("/logout")
