@@ -22,11 +22,15 @@ def init_savings_reminder_table(conn: sqlite3.Connection) -> None:
             last_triggered_date TEXT DEFAULT NULL,
             last_saved_date TEXT DEFAULT NULL,
             total_saved REAL NOT NULL DEFAULT 0.0,
+            linked_goal_id INTEGER DEFAULT NULL,
             updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users (user_id)
         )
         """
     )
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(savings_reminders)").fetchall()}
+    if "linked_goal_id" not in cols:
+        conn.execute("ALTER TABLE savings_reminders ADD COLUMN linked_goal_id INTEGER DEFAULT NULL")
 
 
 def parse_local_date(raw_date: str | None) -> dt.date:
@@ -88,6 +92,7 @@ def _format_reminder_state(row: sqlite3.Row, today: dt.date) -> dict:
         "last_saved_date": last_saved,
         "already_saved_today": last_saved == today_iso,
         "total_saved": round(float(row["total_saved"] or 0.0), 2),
+        "linked_goal_id": row["linked_goal_id"] if "linked_goal_id" in row.keys() else None,
         "today_date": today_iso,
     }
 
@@ -221,6 +226,31 @@ def mark_savings_reminder_triggered(
         WHERE user_id = ?
         """,
         (today.isoformat(), user_id),
+    )
+    conn.commit()
+    updated = conn.execute(
+        "SELECT * FROM savings_reminders WHERE user_id = ?",
+        (user_id,),
+    ).fetchone()
+    return _format_reminder_state(updated, today)
+
+
+def set_savings_reminder_linked_goal(
+    conn: sqlite3.Connection,
+    user_id: int,
+    goal_id: int | None,
+    client_date: str | None = None,
+) -> dict:
+    today = parse_local_date(client_date)
+    _ensure_row(conn, user_id, today)
+    conn.execute(
+        """
+        UPDATE savings_reminders
+        SET linked_goal_id = ?,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE user_id = ?
+        """,
+        (goal_id, user_id),
     )
     conn.commit()
     updated = conn.execute(
