@@ -1,88 +1,102 @@
-# SpendWise AI – Your Personal AI Financial Assistant
+# SpendWise AI – Your Personal Finance Command Center
 
-**Spend smarter. Save better. Build healthier financial habits.**
+**Spend Smarter. Save Better. Achieve More.**
 
-SpendWise AI is an AI-powered personal finance management platform designed to help users understand their spending behaviour, make informed purchasing decisions and develop better saving habits.
+SpendWise AI is an AI-powered personal finance management platform designed to help users track expenses, understand spending habits, make smarter purchasing decisions, and achieve their savings goals.
 
-By combining financial analytics, AI-powered recommendations, multilingual voice interaction and gamified savings challenges, SpendWise AI transforms traditional expense tracking into an intelligent financial experience.
+Powered by **Sarvam AI**, SpendWise combines multilingual voice interaction, intelligent financial analysis, document processing, and personalized recommendations in one unified platform.
 
 ---
 
-## 🚀 Key Features
+## ✨ Key Features
 
-### 1. 📊 Financial Dashboard
+### 💰 1. Smart Expense Management
+- Quick Add for manual expense tracking.
+- Voice Expense Entry using Sarvam Saaras v4 Speech-to-Text.
+- Sarvam 105B-powered expense parsing.
+- Confirmation before saving voice-generated transactions.
+- Centralized financial ledger.
+
+### 📄 2. Scan & Understand
+- Upload receipts, bills, PDFs, CSV and TXT files.
+- Sarvam Vision-powered document OCR.
+- PDF text extraction using pypdf.
+- Automatic expense categorization.
+- Duplicate transaction detection.
+- Scan history and spending summaries.
+
+### 🤖 3. AI Financial Assistant
+
+**Before You Buy**
+- Evaluate planned purchases.
+- Analyse affordability and spending impact.
+- Get AI-powered purchase recommendations.
+
+**AI Savings Coach**
+- Personalized savings recommendations.
+- Category-based spending limits.
+- Practical suggestions to reduce unnecessary expenses.
+- Honest AI and fallback indicators.
+
+**Smart Buying Season Advisor**
+- Understand seasonal demand in India.
+- Get target price recommendations.
+- Discover smarter purchasing periods.
+- Receive money-saving shopping tips.
+
+### ✈️ 4. Smart Trip Finder
+Discover international destinations that match your travel budget.
+
+- Sarvam 105B-powered destination recommendations.
+- Estimated flight, accommodation, food, transport and activity costs.
+- Budget Stretch Advisor.
+- Remaining budget calculation.
+- Destination highlights and visa information.
+- Bulbul V4 Flash voice recommendations in English, Tamil and Hindi.
+- Individual Listen and Listen All options.
+- Convert a selected trip into a savings goal.
+
+*Travel costs are planning estimates, not verified live booking quotes.*
+
+### 🎯 5. Daily Savings Challenge
+- Start with a ₹50 daily savings challenge.
+- Automatically increase the target by ₹50 each day.
+- Custom reminder alarm.
+- Enable/disable reminders.
+- Mark daily savings as completed.
+- Browser notifications and reminder chime.
+- Track savings progress.
+
+### 🔔 6. Bill Reminders
+- Automatically identify recurring bills from scanned documents.
+- Display upcoming bill reminders.
+- Translate the interface into 11 languages using Sarvam Mayura.
+
+### 📊 7. Financial Dashboard
 - Monthly income and expense overview.
-- Available cash balance and spendable buffer.
-- Savings goal progress.
-- Real-time financial context based on recorded transactions.
-
-### 2. 🤖 AI Financial Forecast
-- Month-end spending predictions.
-- Projected month-end balance.
-- Average daily spending analysis.
-- Financial insights based on current spending patterns.
-
-### 3. 📈 Spending Analysis
-- Essential vs. discretionary expense breakdown.
-- Category-wise spending visualization.
-- Expense distribution and percentage analysis.
-
-### 4. 🎙️ Voice Expense Entry – Sarvam Saaras
-- Record expenses using voice.
-- Convert speech into text.
-- Review and edit extracted transaction details.
-- Confirm transactions before saving.
-
-### 5. 📄 Scan & Understand – Sarvam Document AI
-- Upload receipts, bills and transaction statements.
-- Extract financial information from supported documents.
-- Identify spending categories and potential recurring expenses.
-- Avoid duplicate transaction imports.
-
-### 6. 🛍️ Before You Buy – AI Purchase Evaluator
-- Evaluate purchases against available spending capacity.
-- Consider monthly savings commitments.
-- Generate Buy Now, Wait or Avoid recommendations.
-- Explain purchase decisions using financial context.
-
-### 7. 💡 AI Savings Coach
-- Analyze actual spending patterns.
-- Identify potential discretionary spending reductions.
-- Generate personalized savings recommendations.
-- Estimate realistic monthly savings opportunities.
-
-### 8. 🏆 Gamified Savings
-- Experience-based levels and XP.
-- Achievement badges.
-- Savings streak tracking.
-- Monthly savings goal progress.
-
-### 9. ⏰ Daily Savings Challenge
-- Set a starting daily savings amount.
-- Automatically increase the target by a chosen amount each day.
-- Configure daily reminder times.
-- Browser-based alarm and notification support.
-- Track daily savings progress.
+- Essential vs. discretionary spending.
+- Cash balance and financial insights.
+- Interactive spending analysis charts.
+- Financial forecasting.
+- XP, levels and activity-based achievement badges.
 
 ---
 
-## 🧠 Sarvam AI Integration
+## 🧠 Sarvam AI Integrations
 
-SpendWise AI integrates Sarvam AI capabilities to make financial management more accessible and intelligent.
-
-| Sarvam Product | Application |
+| Sarvam Product | Implementation |
 |---|---|
-| Sarvam Saaras | Voice-to-text expense entry |
-| Sarvam Document AI | Receipt and document extraction |
-| Sarvam Prism | Purchase decision support |
-| Sarvam 105B | Contextual financial reasoning |
-| Sarvam Bulbul | Spoken financial insights, where implemented |
+| Saaras v4 | Voice expense speech-to-text |
+| Sarvam 105B | Expense parsing, purchase evaluation, financial insights, seasonal buying advice and trip recommendations |
+| Sarvam Vision | Receipt and document OCR |
+| Bulbul V4 Flash | Multilingual travel recommendation voice output |
+| Mayura | 11-language interface translation |
 
-*Engine attribution is maintained so users can distinguish Sarvam-powered responses from local fallback processing.*
+These integrations make SpendWise more than a conventional expense tracker by bringing AI into everyday financial decisions.
 
 ---
 
-## 🛠️ Technology Stack
+## 🛠️ Tech Stack
 
 **Backend**
 - Python
@@ -96,99 +110,42 @@ SpendWise AI integrates Sarvam AI capabilities to make financial management more
 - Bootstrap 5
 - Chart.js
 
-**Data & Machine Learning**
-- Pandas
-- NumPy
-
-**AI Integration**
+**AI & APIs**
 - Sarvam AI APIs
+- Saaras v4
+- Sarvam 105B
+- Sarvam Vision
+- Bulbul V4 Flash
+- Mayura
+
+**Document Processing**
+- pypdf
+- CSV and TXT parsing
 
 ---
 
-## 🏗️ Application Architecture
+## 🎨 User Experience
 
-```text
-             USER
-              |
-              v
-       SPENDWISE AI
-              |
-       +------+------+
-       |             |
-       v             v
-   Dashboard     User Input
-                     |
-          +----------+----------+
-          |          |          |
-          v          v          v
-       Manual      Voice     Documents
-       Entry      Expense    & Receipts
-          |          |          |
-          |       Saaras    Document AI
-          |          |          |
-          +----------+----------+
-                     |
-                     v
-             Financial Engine
-                     |
-          +----------+----------+
-          |          |          |
-          v          v          v
-       Spending   Forecast   Savings
-       Analysis              Coach
-          |          |          |
-          +----------+----------+
-                     |
-                     v
-             Financial Insights
-                     |
-                     v
-              User Actions
-```
+SpendWise features a soft pastel lavender, gamified fintech interface with:
+
+- Responsive dashboard.
+- Interactive financial cards.
+- Custom fox mascot.
+- XP and level progression.
+- Activity-based achievement badges.
+- Interactive charts and visual insights.
+- Multilingual experience.
 
 ---
 
-## 🎯 Problem Statement
+## 💡 Project Vision
 
-Many individuals struggle to manage their finances because they lack clear visibility into spending patterns, recurring expenses and the long-term impact of everyday purchasing decisions.
+SpendWise AI aims to transform personal finance management from simply recording expenses into actively making smarter financial decisions.
 
-Traditional expense trackers primarily record transactions but offer limited personalized guidance.
+Instead of only telling users where their money went, SpendWise helps them understand where their money should go next.
 
-SpendWise AI addresses this gap by combining expense understanding, financial forecasting, purchase evaluation and actionable savings recommendations in one platform.
-
----
-
-## 🌟 What Makes SpendWise AI Different?
-
-- **Beyond Expense Tracking:** Understands spending patterns instead of simply recording transactions.
-- **Decision Support:** Helps users evaluate purchases before spending.
-- **AI-Powered Guidance:** Converts financial data into personalized recommendations.
-- **Voice Accessibility:** Supports natural voice-based expense entry.
-- **Gamified Saving:** Encourages consistent savings through challenges and achievements.
-- **Integrated Financial Context:** Connects financial insights across multiple features.
+**Track. Analyse. Save. Achieve.**
 
 ---
 
-## 🔐 Security
-
-- API credentials are stored in environment variables.
-- Sensitive configuration files should not be committed to GitHub.
-- User authentication protects personal financial information.
-
----
-
-## 🔮 Future Enhancements
-
-- Interactive What-If Financial Simulator.
-- Financial Health Score.
-- Personalized category-wise budget planner.
-- Spending anomaly detection.
-- Multiple savings goals.
-- Monthly downloadable financial reports.
-- Expanded multilingual voice-based financial assistance.
-
-SpendWise AI aims to make personal financial management more intelligent, accessible and engaging through AI-powered financial insights and practical savings tools.
-
----
-
-**SpendWise AI – Understand your money. Improve your decisions. Save more.** 
+**Built with 💜 using Python, Flask and Sarvam AI.**
