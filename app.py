@@ -17,6 +17,19 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from buying_season_advisor import advise_buying_season
 from document_analyzer import allowed_document, analyze_document
+from goal_planner import (
+    GOAL_CATEGORIES,
+    allocate_unallocated_challenge_funds,
+    apply_challenge_credit_to_goal,
+    contribute_to_savings_goal,
+    create_savings_goal,
+    delete_savings_goal,
+    get_unallocated_challenge_funds,
+    init_savings_goals_table,
+    list_savings_goals,
+    reevaluate_savings_goal,
+    update_savings_goal,
+)
 from prism_evaluator import compute_financial_context, evaluate_purchase_with_prism
 from sarvam_translator import (
     SUPPORTED_LANGUAGE_LABELS,
@@ -32,6 +45,7 @@ from savings_reminder import (
     reset_savings_reminder,
     save_savings_reminder,
     set_savings_reminder_enabled,
+    set_savings_reminder_linked_goal,
 )
 from trip_finder import (
     build_all_destinations_speech_text,
@@ -149,6 +163,7 @@ def init_db():
             """
         )
         init_savings_reminder_table(conn)
+        init_savings_goals_table(conn)
         conn.commit()
 
 
@@ -448,6 +463,7 @@ def dashboard():
         ).fetchall()
         recent_docs = fetch_recent_documents(conn, session["user_id"], limit=5)
         reminder = get_savings_reminder(conn, session["user_id"])
+        savings_goals = list_savings_goals(conn, session["user_id"], ctx, reminder=reminder)
 
         cat_type_rows = conn.execute(
             """
@@ -556,6 +572,8 @@ def dashboard():
         history=[dict(r) for r in history],
         recent_documents=recent_docs,
         savings_reminder=reminder,
+        savings_goals=savings_goals,
+        goal_categories=GOAL_CATEGORIES,
         bill_reminders=bill_reminders,
         gamification_stats=gamification_stats,
     )
@@ -1036,17 +1054,74 @@ def trigger_savings_reminder_route():
     return jsonify({"reminder": reminder})
 
 
+@app.route("/api/savings-reminder/link-goal", methods=["POST"])
+@login_required
+def link_savings_reminder_goal_route():
+    user_id = session["user_id"]
+    payload = request.get_json(silent=True) or {}
+    raw_goal_id = payload.get("goal_id")
+    client_date = payload.get("client_date")
+
+    goal_id = None
+    if raw_goal_id not in (None, "", "none", "null"):
+        try:
+            goal_id = int(raw_goal_id)
+        except (TypeError, ValueError):
+            return jsonify({"error": "Invalid goal ID."}), 400
+
+    with get_db_connection() as conn:
+        if goal_id is not None:
+            init_savings_goals_table(conn)
+            exists = conn.execute(
+                "SELECT goal_id FROM savings_goals WHERE goal_id = ? AND user_id = ?",
+                (goal_id, user_id),
+            ).fetchone()
+            if not exists:
+                return jsonify({"error": "Selected savings goal was not found."}), 404
+
+        reminder = set_savings_reminder_linked_goal(
+            conn, user_id, goal_id=goal_id, client_date=client_date
+        )
+        ctx = compute_financial_context(conn, user_id)
+        goals = list_savings_goals(conn, user_id, ctx, reminder=reminder)
+
+    return jsonify({"reminder": reminder, "goals": goals})
+
+
 @app.route("/api/savings-reminder/mark-saved", methods=["POST"])
 @login_required
 def mark_savings_reminder_saved_route():
+    user_id = session["user_id"]
     payload = request.get_json(silent=True) or {}
+    client_date = payload.get("client_date")
     with get_db_connection() as conn:
+        before = get_savings_reminder(conn, user_id, client_date=client_date)
         reminder = mark_savings_reminder_saved_today(
             conn,
-            session["user_id"],
-            client_date=payload.get("client_date"),
+            user_id,
+            client_date=client_date,
         )
-    return jsonify({"reminder": reminder})
+        goal_sync = {"credited": False, "credited_amount": 0.0, "reason": "no_linked_goal"}
+        linked_id = reminder.get("linked_goal_id")
+        if linked_id:
+            if before.get("already_saved_today"):
+                goal_sync = {
+                    "credited": False,
+                    "credited_amount": 0.0,
+                    "goal_id": linked_id,
+                    "reason": "already_saved_today",
+                }
+            else:
+                goal_sync = apply_challenge_credit_to_goal(
+                    conn,
+                    user_id,
+                    int(linked_id),
+                    reminder["today_date"],
+                    float(before["suggested_amount"]),
+                )
+        ctx = compute_financial_context(conn, user_id)
+        goals = list_savings_goals(conn, user_id, ctx, reminder=reminder)
+    return jsonify({"reminder": reminder, "goal_sync": goal_sync, "goals": goals})
 
 
 @app.route("/api/savings-reminder/reset", methods=["POST"])
@@ -1179,6 +1254,130 @@ def trip_finder_listen_route():
         return jsonify({"error": result.get("error", "Voice synthesis failed.")}), 502
     result["scope"] = scope
     return jsonify(result)
+
+
+@app.route("/api/savings-goals", methods=["GET"])
+@login_required
+def list_savings_goals_route():
+    user_id = session["user_id"]
+    with get_db_connection() as conn:
+        ctx = compute_financial_context(conn, user_id)
+        reminder = get_savings_reminder(conn, user_id)
+        goals = list_savings_goals(conn, user_id, ctx, reminder=reminder)
+        unallocated = get_unallocated_challenge_funds(conn, user_id, reminder)
+    return jsonify({
+        "goals": goals,
+        "context": ctx,
+        "reminder": reminder,
+        "unallocated_challenge_funds": unallocated,
+    })
+
+
+@app.route("/api/savings-goals", methods=["POST"])
+@login_required
+def create_savings_goal_route():
+    user_id = session["user_id"]
+    payload = request.get_json(silent=True) or request.form
+    try:
+        with get_db_connection() as conn:
+            ctx = compute_financial_context(conn, user_id)
+            reminder = get_savings_reminder(conn, user_id)
+            goal = create_savings_goal(conn, user_id, payload, ctx, reminder=reminder)
+            goals = list_savings_goals(conn, user_id, ctx, reminder=reminder)
+        return jsonify({"goal": goal, "goals": goals, "context": ctx}), 201
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+
+
+@app.route("/api/savings-goals/<int:goal_id>", methods=["PUT"])
+@login_required
+def update_savings_goal_route(goal_id: int):
+    user_id = session["user_id"]
+    payload = request.get_json(silent=True) or request.form
+    try:
+        with get_db_connection() as conn:
+            ctx = compute_financial_context(conn, user_id)
+            reminder = get_savings_reminder(conn, user_id)
+            goal = update_savings_goal(conn, user_id, goal_id, payload, ctx, reminder=reminder)
+            if goal is None:
+                return jsonify({"error": "Savings goal not found."}), 404
+            goals = list_savings_goals(conn, user_id, ctx, reminder=reminder)
+        return jsonify({"goal": goal, "goals": goals, "context": ctx})
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+
+
+@app.route("/api/savings-goals/<int:goal_id>/contribute", methods=["POST"])
+@login_required
+def contribute_savings_goal_route(goal_id: int):
+    user_id = session["user_id"]
+    payload = request.get_json(silent=True) or request.form
+    try:
+        with get_db_connection() as conn:
+            ctx = compute_financial_context(conn, user_id)
+            reminder = get_savings_reminder(conn, user_id)
+            goal = contribute_to_savings_goal(
+                conn, user_id, goal_id, payload.get("amount"), ctx, reminder=reminder
+            )
+            if goal is None:
+                return jsonify({"error": "Savings goal not found."}), 404
+            goals = list_savings_goals(conn, user_id, ctx, reminder=reminder)
+        return jsonify({"goal": goal, "goals": goals, "context": ctx})
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+
+
+@app.route("/api/savings-goals/<int:goal_id>/allocate-challenge", methods=["POST"])
+@login_required
+def allocate_challenge_to_goal_route(goal_id: int):
+    user_id = session["user_id"]
+    payload = request.get_json(silent=True) or {}
+    try:
+        with get_db_connection() as conn:
+            reminder = get_savings_reminder(conn, user_id, client_date=payload.get("client_date"))
+            alloc = allocate_unallocated_challenge_funds(
+                conn, user_id, goal_id, reminder, amount_raw=payload.get("amount")
+            )
+            if alloc.get("reason") == "goal_not_found":
+                return jsonify({"error": "Savings goal not found."}), 404
+            ctx = compute_financial_context(conn, user_id)
+            goals = list_savings_goals(conn, user_id, ctx, reminder=reminder)
+        return jsonify({
+            "allocation": alloc,
+            "goals": goals,
+            "reminder": reminder,
+            "context": ctx,
+        })
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+
+
+@app.route("/api/savings-goals/<int:goal_id>/evaluate", methods=["POST"])
+@login_required
+def reevaluate_savings_goal_route(goal_id: int):
+    user_id = session["user_id"]
+    with get_db_connection() as conn:
+        ctx = compute_financial_context(conn, user_id)
+        reminder = get_savings_reminder(conn, user_id)
+        goal = reevaluate_savings_goal(conn, user_id, goal_id, ctx, reminder=reminder)
+        if goal is None:
+            return jsonify({"error": "Savings goal not found."}), 404
+        goals = list_savings_goals(conn, user_id, ctx, reminder=reminder)
+    return jsonify({"goal": goal, "goals": goals, "context": ctx})
+
+
+@app.route("/api/savings-goals/<int:goal_id>", methods=["DELETE"])
+@login_required
+def delete_savings_goal_route(goal_id: int):
+    user_id = session["user_id"]
+    with get_db_connection() as conn:
+        deleted = delete_savings_goal(conn, user_id, goal_id)
+        if not deleted:
+            return jsonify({"error": "Savings goal not found."}), 404
+        ctx = compute_financial_context(conn, user_id)
+        reminder = get_savings_reminder(conn, user_id)
+        goals = list_savings_goals(conn, user_id, ctx, reminder=reminder)
+    return jsonify({"deleted": True, "goals": goals, "reminder": reminder, "context": ctx})
 
 
 @app.route("/api/goals/set", methods=["POST"])
