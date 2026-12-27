@@ -529,6 +529,70 @@
     border: 0;
     box-shadow: var(--sw-shadow-lg);
   }
+
+  /* Goal-Based Savings Planner */
+  .sw-goal-hero {
+    background: linear-gradient(135deg, #F5E8FE 0%, #EAF2FE 55%, #ECF8E5 100%);
+    border: 1px solid rgba(185, 106, 230, 0.22);
+    border-radius: 24px;
+  }
+
+  .sw-goal-card {
+    background: #FFFFFF;
+    border: 1px solid var(--sw-border);
+    border-radius: 26px;
+    box-shadow: var(--sw-shadow-sm);
+    padding: 1.5rem;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sw-goal-top-band {
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid var(--sw-border);
+  }
+
+  .sw-strategy-box {
+    background: linear-gradient(135deg, #F7F1FE 0%, #EDF5FE 100%);
+    border: 1px solid rgba(111, 155, 247, 0.25);
+    border-radius: 20px;
+    width: 100%;
+  }
+
+  .sw-alt-strategy {
+    background: var(--sw-surface-alt);
+    border: 1px solid var(--sw-border);
+    border-radius: 16px;
+    padding: 0.9rem 1rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sw-alt-strategy.is-recommended {
+    background: var(--sw-lime-soft);
+    border-color: rgba(71, 168, 40, 0.38);
+    box-shadow: 0 4px 14px rgba(71, 168, 40, 0.08);
+  }
+
+  .sw-goal-req-tile {
+    background: var(--sw-surface-alt);
+    border: 1px solid var(--sw-border);
+    border-radius: 14px;
+    padding: 0.65rem 0.7rem;
+    text-align: center;
+  }
+
+  .sw-goal-divider-lg {
+    border-left: 0;
+  }
+  @media (min-width: 992px) {
+    .sw-goal-divider-lg {
+      border-left: 1px solid var(--sw-border);
+      padding-left: 1.25rem;
+    }
+  }
 </style>
 {% endblock %}
 
@@ -602,6 +666,7 @@
       <a href="#coach" class="sw-nav-chip">Coach</a>
       <a href="#season-advisor" class="sw-nav-chip">Season</a>
       <a href="#trip-finder" class="sw-nav-chip">Trips</a>
+      <a href="#goal-planner" class="sw-nav-chip">Goals</a>
       <a href="#reminder" class="sw-nav-chip">Challenge</a>
     </nav>
   </div>
@@ -1598,7 +1663,91 @@
     </div>
   </section>
 
-  <!-- ROW 9: FULL-WIDTH DAILY SAVINGS CHALLENGE & ALARM (Zero Empty Space!) -->
+  <!-- ROW 9: GOAL-BASED SAVINGS PLANNER (Sarvam Prism) -->
+  <section id="goal-planner" class="mb-4 sw-section-anchor">
+    <div class="card border-0" id="goalPlannerCard">
+      <div class="card-body p-4">
+        <div class="sw-goal-hero p-3 p-md-4 mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-start gap-3">
+              <span class="sw-kpi-icon bg-white shadow-sm" style="width: 48px; height: 48px; color: #8B46D6;">
+                <i class="bi bi-bullseye fs-5"></i>
+              </span>
+              <div>
+                <div class="d-flex flex-wrap gap-1 mb-1">
+                  <span class="badge rounded-pill bg-white text-dark border" style="font-size: 0.66rem;">Sarvam Prism</span>
+                  <span class="badge rounded-pill sw-bg-lime" style="font-size: 0.66rem;">Exact Python Math</span>
+                  <span class="badge rounded-pill sw-bg-blue" style="font-size: 0.66rem;">Multi-Goal Tracker</span>
+                </div>
+                <h5 class="sw-display fw-bold mb-1 fs-3">Goal-Based Savings Planner</h5>
+                <p class="text-muted small mb-0">
+                  Plan laptops, phones, college fees, or trips with exact daily/weekly/monthly targets and AI-evaluated savings strategies.
+                </p>
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <div class="bg-white rounded-4 px-3 py-2 shadow-sm text-center">
+                <div class="text-muted" style="font-size: 0.68rem;">Active Goals</div>
+                <div class="sw-display fw-bold fs-5 tabular-nums" id="plannerActiveCount">{{ savings_goals|length }}</div>
+              </div>
+              <div class="bg-white rounded-4 px-3 py-2 shadow-sm text-center">
+                <div class="text-muted" style="font-size: 0.68rem;">Spendable Buffer</div>
+                <div class="sw-display fw-bold fs-5 tabular-nums" id="plannerBufferValue">₹{{ "%.0f"|format(ctx.available_budget) }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Create / Edit Goal Form -->
+        <div class="sw-inner-panel p-3 p-md-4 mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h6 class="sw-display fw-bold mb-0 fs-6" id="goalFormHeading">Create a New Savings Goal</h6>
+            <button type="button" id="goalCancelEditBtn" class="btn btn-outline-secondary btn-sm px-3 d-none">
+              Cancel Edit
+            </button>
+          </div>
+          <form id="savingsGoalForm" class="row g-2 align-items-end">
+            <input type="hidden" id="goalEditIdInput" value="" />
+            <div class="col-md-3">
+              <label for="goalNameInput" class="form-label mb-1">Goal Name *</label>
+              <input type="text" id="goalNameInput" class="form-control form-control-sm" placeholder="e.g., MacBook Air, College Fees" maxlength="80" required />
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="goalCategoryInput" class="form-label mb-1">Category</label>
+              <select id="goalCategoryInput" class="form-select form-select-sm">
+                {% for cat in goal_categories %}
+                  <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="goalTargetInput" class="form-label mb-1">Target (₹) *</label>
+              <input type="number" id="goalTargetInput" class="form-control form-control-sm tabular-nums" placeholder="60000" min="1" step="0.01" required />
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="goalSavedInput" class="form-label mb-1">Already Saved (₹)</label>
+              <input type="number" id="goalSavedInput" class="form-control form-control-sm tabular-nums" placeholder="0" value="0" min="0" step="0.01" />
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+              <label for="goalDeadlineInput" class="form-label mb-1">Deadline *</label>
+              <input type="date" id="goalDeadlineInput" class="form-control form-control-sm tabular-nums" required />
+            </div>
+            <div class="col-12 col-xl-1">
+              <button type="submit" id="goalSubmitBtn" class="btn btn-dark btn-sm w-100 py-2">
+                <i class="bi bi-plus-lg"></i> Save
+              </button>
+            </div>
+          </form>
+          <div id="goalFormStatus" class="small text-muted mt-2 d-none"></div>
+        </div>
+
+        <!-- Goals List Grid -->
+        <div id="savingsGoalsGrid" class="row g-3"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROW 10: FULL-WIDTH DAILY SAVINGS CHALLENGE & ALARM (Zero Empty Space!) -->
   <section id="reminder" class="sw-section-anchor">
     <div class="card border-0" id="savingsReminderCard">
       <div class="card-body p-4">
@@ -1719,6 +1868,19 @@
                   required
                 />
               </div>
+              <div class="col-12 mt-2">
+                <label for="reminderLinkedGoalSelect" class="form-label mb-1">
+                  Sync completed saves to goal <span class="text-muted fw-normal">(prevents double-counting)</span>
+                </label>
+                <select id="reminderLinkedGoalSelect" class="form-select form-select-sm">
+                  <option value="">None — track Daily Challenge separately</option>
+                  {% for g in savings_goals %}
+                    <option value="{{ g.goal_id }}" {{ 'selected' if savings_reminder.linked_goal_id == g.goal_id else '' }}>
+                      {{ g.name }} ({{ g.category }} · ₹{{ "%.0f"|format(g.metrics.remaining_amount) }} left)
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
               <div class="col-12 d-flex flex-wrap gap-2 mt-3">
                 <button type="submit" id="reminderSaveBtn" class="btn btn-primary btn-sm px-3">Save Reminder</button>
                 <button
@@ -1752,6 +1914,7 @@
 <script id="dashboardCtxInitData" type="application/json">{{ ctx | tojson }}</script>
 <script id="categoryTypeTotalsInitData" type="application/json">{{ category_type_totals | tojson }}</script>
 <script id="monthForecastInitData" type="application/json">{{ month_forecast | tojson }}</script>
+<script id="savingsGoalsInitData" type="application/json">{{ savings_goals | tojson }}</script>
 
 <!-- Goal-Based Savings Planner Modal for Smart Trip Finder -->
 <div class="modal fade" id="tripGoalModal" tabindex="-1" aria-labelledby="tripGoalModalLabel" aria-hidden="true">
@@ -2135,6 +2298,8 @@ function updateContextSnapshot(ctx) {
   if (spentEl) spentEl.textContent = `₹${totalSpent.toFixed(0)}`;
   const recEl = document.getElementById("ctxRecurring");
   if (recEl) recEl.textContent = `₹${Number(ctx.recurring_total || 0).toFixed(0)}`;
+  const plannerBuf = document.getElementById("plannerBufferValue");
+  if (plannerBuf) plannerBuf.textContent = `₹${buffer.toFixed(0)}`;
 
   renderForecastChart(ctx);
   renderSpendingAnalysis(ctx);
@@ -2930,7 +3095,19 @@ async function markReminderSavedToday() {
       btns.forEach((b) => { if (b) b.disabled = false; });
       return;
     }
-    renderSavingsReminder(data.reminder);
+    if (data.goals) {
+      renderSavingsGoals(data.goals);
+    }
+    let statusMsg = null;
+    const gs = data.goal_sync || {};
+    if (gs.credited) {
+      statusMsg = `Saved today! Credited ${formatInrWholeOrDec(gs.credited_amount)} to "${gs.goal_name}" (once-per-day lock).`;
+    } else if (gs.reason === "already_credited_today") {
+      statusMsg = `Saved today! Already credited to "${gs.goal_name || "linked goal"}" today (no double-count).`;
+    } else if (gs.reason === "goal_already_achieved") {
+      statusMsg = `Saved today! Linked goal "${gs.goal_name}" is already 100% achieved.`;
+    }
+    renderSavingsReminder(data.reminder, statusMsg);
     document.getElementById("reminderAlarmBanner")?.classList.add("d-none");
   } catch (err) {
     alert(`Network error while saving progress: ${err.message}`);
@@ -2943,6 +3120,31 @@ async function markReminderSavedToday() {
 document.getElementById("reminderMarkSavedBtn")?.addEventListener("click", markReminderSavedToday);
 document.getElementById("reminderAlarmSavedBtn")?.addEventListener("click", markReminderSavedToday);
 document.getElementById("missionCompleteBtn")?.addEventListener("click", markReminderSavedToday);
+
+document.getElementById("reminderLinkedGoalSelect")?.addEventListener("change", async (e) => {
+  const goalId = e.target.value || null;
+  try {
+    const res = await fetch("{{ url_for('link_savings_reminder_goal_route') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ goal_id: goalId, client_date: getClientDateStr() })
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      alert(data.error || "Could not update linked goal.");
+      return;
+    }
+    renderSavingsReminder(
+      data.reminder,
+      goalId
+        ? "Daily Challenge saves will now credit the selected goal once per day."
+        : "Unlinked from goals. Daily Challenge is tracked separately."
+    );
+    if (data.goals) renderSavingsGoals(data.goals);
+  } catch (err) {
+    alert(`Network error while linking goal: ${err.message}`);
+  }
+});
 
 document.getElementById("reminderAlarmDismissBtn")?.addEventListener("click", () => {
   document.getElementById("reminderAlarmBanner")?.classList.add("d-none");
@@ -3545,6 +3747,557 @@ async function synthesizeAndPlayTripVoice({ destination = null, cardIdx = null, 
 document.getElementById("tripListenBtn")?.addEventListener("click", () => {
   synthesizeAndPlayTripVoice({});
 });
+
+// Goal-Based Savings Planner (Exact Python math + Sarvam Prism strategies)
+let savingsGoalsList = readJsonScriptTag("savingsGoalsInitData") || [];
+let goalSubmitInFlight = false;
+
+function formatGoalStatusBadge(metrics) {
+  if (metrics.is_achieved) return { text: "Achieved 🎉", cls: "sw-verdict-buy" };
+  if (metrics.is_overdue) return { text: `${metrics.days_overdue}d overdue`, cls: "sw-verdict-avoid" };
+  if (metrics.days_remaining === 0) return { text: "Due today", cls: "sw-verdict-wait" };
+  return { text: `${metrics.days_remaining}d left`, cls: "sw-bg-blue" };
+}
+
+function feasibilityBadgeCls(label) {
+  if (label === "Comfortable" || label === "Completed") return "sw-ai-badge";
+  if (label === "Tight (Within Buffer)" || label === "Stretch" || label === "Low-pressure") return "sw-verdict-wait";
+  return "sw-verdict-avoid";
+}
+
+function syncReminderGoalDropdown(goals) {
+  const sel = document.getElementById("reminderLinkedGoalSelect");
+  if (!sel) return;
+  const linkedId = savingsReminderState?.linked_goal_id ? String(savingsReminderState.linked_goal_id) : "";
+  sel.innerHTML = '<option value="">None — track Daily Challenge separately</option>' +
+    (goals || []).map((g) => {
+      const rem = Math.round(Number(g.metrics?.remaining_amount || 0));
+      const selected = String(g.goal_id) === linkedId ? " selected" : "";
+      return `<option value="${g.goal_id}"${selected}>${escapeHtml(g.name)} (${escapeHtml(g.category)} · ₹${rem.toLocaleString("en-IN")} left)</option>`;
+    }).join("");
+}
+
+function resetGoalForm() {
+  document.getElementById("goalEditIdInput").value = "";
+  document.getElementById("goalFormHeading").textContent = "Create a New Savings Goal";
+  document.getElementById("goalSubmitBtn").innerHTML = '<i class="bi bi-plus-lg"></i> Save';
+  document.getElementById("goalCancelEditBtn").classList.add("d-none");
+  document.getElementById("savingsGoalForm")?.reset();
+  document.getElementById("goalSavedInput").value = "0";
+}
+
+function populateGoalFormForEdit(goal) {
+  if (!goal) return;
+  document.getElementById("goalEditIdInput").value = String(goal.goal_id);
+  document.getElementById("goalNameInput").value = goal.name || "";
+  document.getElementById("goalCategoryInput").value = goal.category || "General";
+  document.getElementById("goalTargetInput").value = Number(goal.target_amount || 0);
+  document.getElementById("goalSavedInput").value = Number(goal.saved_amount || 0);
+  document.getElementById("goalDeadlineInput").value = goal.deadline || "";
+  document.getElementById("goalFormHeading").textContent = `Edit Goal: ${goal.name}`;
+  document.getElementById("goalSubmitBtn").innerHTML = '<i class="bi bi-check2"></i> Update';
+  document.getElementById("goalCancelEditBtn").classList.remove("d-none");
+  document.getElementById("goalNameInput").focus();
+}
+
+function formatInrExact(val) {
+  const num = Number(val || 0);
+  if (Math.abs(num - Math.round(num)) < 0.005) {
+    return `₹${Math.round(num).toLocaleString("en-IN")}`;
+  }
+  return `₹${num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function renderSavingsGoals(goals) {
+  savingsGoalsList = Array.isArray(goals) ? goals : [];
+  syncReminderGoalDropdown(savingsGoalsList);
+  const countEl = document.getElementById("plannerActiveCount");
+  if (countEl) countEl.textContent = String(savingsGoalsList.length);
+
+  const grid = document.getElementById("savingsGoalsGrid");
+  if (!grid) return;
+
+  if (!savingsGoalsList.length) {
+    grid.innerHTML = `
+      <div class="col-12">
+        <div class="sw-inner-panel p-4 text-center">
+          <div class="sw-kpi-icon sw-bg-lav mx-auto mb-2"><i class="bi bi-piggy-bank-fill"></i></div>
+          <div class="fw-bold small mb-1">No savings goals added yet</div>
+          <div class="small text-muted">Create your first goal above (e.g., Laptop, Phone, College Fees, Travel, Jewel) to calculate exact targets and get a Sarvam Prism strategy.</div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = savingsGoalsList.map((g) => {
+    const m = g.metrics || {};
+    const badge = formatGoalStatusBadge(m);
+    const isPrism = g.strategy_source === "sarvam_prism";
+    const srcBadge = `<span class="badge ${isPrism ? "sw-ai-badge" : "sw-fallback-badge"}" title="${escapeHtml(g.strategy_source || "local_context_fallback")}">${isPrism ? "Sarvam Prism" : "Local fallback"}</span>`;
+    const linkedBadge = g.is_linked_to_challenge
+      ? '<span class="badge rounded-pill sw-bg-lime" style="font-size: 0.66rem;"><i class="bi bi-link-45deg"></i> Linked to Challenge</span>'
+      : "";
+    const rec = g.recommended_strategy || (g.strategies || []).find((s) => s.key === g.recommended_strategy_key) || null;
+    const unallocAmt = Number(g.unallocated_challenge_funds || 0);
+
+    const tipsHtml = (g.actionable_suggestions || []).map((t) =>
+      `<div class="col-md-4"><div class="sw-tip-item"><i class="bi bi-check-circle-fill text-success mt-1 flex-shrink-0"></i><span>${escapeHtml(t)}</span></div></div>`
+    ).join("");
+
+    const monthlyLabel = m.is_partial_month ? "Due This Period" : "Full Calendar Mo.";
+    const monthlySub = m.is_partial_month
+      ? `<div class="text-muted" style="font-size: 0.64rem;">Equiv. ${formatInrExact(m.monthly_equivalent)}/mo</div>`
+      : `<div class="text-muted" style="font-size: 0.64rem;">Full month</div>`;
+
+    const stratsHtml = (g.strategies || []).map((s) => {
+      const isRec = s.key === g.recommended_strategy_key;
+      const affLabel = s.affordability_label || "Tight (Within Buffer)";
+      const deadlinePill = m.is_overdue
+        ? '<span class="badge rounded-pill sw-verdict-avoid" style="font-size: 0.62rem;">Overdue</span>'
+        : s.deadline_status === "completed"
+          ? '<span class="badge rounded-pill sw-verdict-buy" style="font-size: 0.62rem;">Done</span>'
+          : s.exceeds_deadline
+            ? `<span class="badge rounded-pill sw-verdict-avoid" style="font-size: 0.62rem;">${s.deadline_gap_days}d late</span>`
+            : s.deadline_gap_days < 0
+              ? `<span class="badge rounded-pill sw-bg-lime" style="font-size: 0.62rem;">${Math.abs(s.deadline_gap_days)}d early</span>`
+              : '<span class="badge rounded-pill sw-bg-blue" style="font-size: 0.62rem;">On time</span>';
+
+      const contribBlock = s.monthly_label_type === "escalating_cumulative"
+        ? `
+          <div class="tabular-nums text-dark mb-1" style="font-size: 0.74rem; line-height: 1.45;">
+            Start: <strong>${formatInrExact(s.first_step_amount)}</strong> (+${formatInrExact(s.daily_increment)}/d)<br />
+            Total: <strong>${formatInrExact(s.total_contributions)}</strong> · Avg: ${formatInrExact(s.average_daily_amount)}/d · Peak: ${formatInrExact(s.peak_daily_amount)}/d<br />
+            1st 30d: <strong>${formatInrExact(s.first_30_days_total)}</strong> · Peak 30d: <strong>${formatInrExact(s.peak_30_days_total)}</strong>
+          </div>
+        `
+        : s.is_partial_month
+          ? `
+            <div class="tabular-nums text-dark mb-1" style="font-size: 0.74rem; line-height: 1.45;">
+              ${formatInrExact(s.daily_amount)}/d · ${formatInrExact(s.weekly_amount)}/wk<br />
+              Due now: <strong>${formatInrExact(s.monthly_amount)}</strong> <span class="text-muted">(equiv. ${formatInrExact(s.monthly_equivalent)}/mo)</span>
+            </div>
+          `
+          : `
+            <div class="tabular-nums text-dark mb-1" style="font-size: 0.74rem; line-height: 1.45;">
+              ${formatInrExact(s.daily_amount)}/d · ${formatInrExact(s.weekly_amount)}/wk<br />
+              <strong>${formatInrExact(s.monthly_amount)}/mo</strong> <span class="text-muted">(full calendar mo.)</span>
+            </div>
+          `;
+
+      const bufCls = s.exceeds_buffer ? "text-danger" : "text-success";
+      const flagsHtml = (s.flags || []).map((fl) =>
+        `<span class="badge rounded-pill bg-warning-subtle text-wrap text-start" style="font-size: 0.62rem;">${escapeHtml(fl)}</span>`
+      ).join(" ");
+
+      const pct30 = Math.min(100, Math.max(0, Number(s.progress_after_30_days_pct || 0)));
+
+      return `
+        <div class="col-12 col-md-6 col-xl-3">
+          <div class="sw-alt-strategy ${isRec ? "is-recommended" : ""}">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <strong style="font-size: 0.82rem;">${isRec ? "★ " : ""}${escapeHtml(s.name)}</strong>
+              <span class="badge rounded-pill ${feasibilityBadgeCls(affLabel)}" style="font-size: 0.62rem;">${escapeHtml(affLabel)}</span>
+            </div>
+            ${contribBlock}
+            <div class="small fw-semibold tabular-nums mb-2 ${bufCls}" style="font-size: 0.74rem;">
+              <i class="bi bi-wallet2 me-1"></i>${escapeHtml(s.buffer_status_text || "")}
+            </div>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-1" style="font-size: 0.7rem;">
+              <span class="text-muted tabular-nums">Finish: ${escapeHtml(s.finish_date)}</span>
+              ${deadlinePill}
+            </div>
+            <div class="sw-xp-bar bg-white mb-1" title="Projected progress after 30 days">
+              <div class="sw-xp-fill" data-goal-pct="${pct30}"></div>
+            </div>
+            <div class="d-flex justify-content-between text-muted mb-2" style="font-size: 0.66rem;">
+              <span>30-day progress</span>
+              <span class="tabular-nums fw-semibold">${pct30.toFixed(0)}%</span>
+            </div>
+            ${flagsHtml ? `<div class="d-flex flex-wrap gap-1 mb-2">${flagsHtml}</div>` : ""}
+            <div class="text-muted mt-auto" style="font-size: 0.69rem;">${escapeHtml(s.summary)}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    const creditNote = g.challenge_credited_total > 0
+      ? ` · <span class="text-success fw-semibold">${formatInrExact(g.challenge_credited_total)} from ${g.challenge_credit_count} challenge entry(s)</span>`
+      : "";
+
+    const recBufPill = rec
+      ? `<span class="badge rounded-pill ${rec.exceeds_buffer ? "sw-verdict-avoid" : "sw-ai-badge"} tabular-nums">${escapeHtml(rec.buffer_status_text || "")}</span>`
+      : "";
+    const recDeadlineText = rec
+      ? (m.is_overdue
+          ? "Overdue"
+          : rec.deadline_status === "completed"
+            ? "Completed"
+            : rec.exceeds_deadline
+              ? `Finish ${rec.finish_date} (${rec.deadline_gap_days}d late)`
+              : rec.deadline_gap_days < 0
+                ? `Finish ${rec.finish_date} (${Math.abs(rec.deadline_gap_days)}d early)`
+                : `Finish ${rec.finish_date} (on time)`)
+      : "";
+
+    return `
+      <div class="col-12">
+        <div class="sw-goal-card">
+          <!-- TOP HORIZONTAL BAND: Identity | Progress | Requirements -->
+          <div class="row g-3 align-items-center sw-goal-top-band mb-3">
+            <div class="col-lg-4">
+              <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+                <span class="badge rounded-pill sw-bg-soft text-dark" style="font-size: 0.68rem;">${escapeHtml(g.category)}</span>
+                <span class="badge rounded-pill ${badge.cls}" style="font-size: 0.68rem;">${escapeHtml(badge.text)}</span>
+                ${srcBadge}
+                ${linkedBadge}
+              </div>
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <div class="min-w-0">
+                  <h6 class="sw-display fw-bold fs-4 mb-0 text-truncate">${escapeHtml(g.name)}</h6>
+                  <div class="small text-muted tabular-nums">Target date: ${escapeHtml(g.deadline)}</div>
+                </div>
+                <div class="d-flex gap-1 flex-shrink-0">
+                  <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2" data-goal-action="reeval" data-goal-id="${g.goal_id}" title="Re-evaluate strategy with Sarvam Prism">
+                    <i class="bi bi-arrow-repeat"></i>
+                  </button>
+                  <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2" data-goal-action="edit" data-goal-id="${g.goal_id}" title="Edit goal">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2" data-goal-action="delete" data-goal-id="${g.goal_id}" title="Delete goal">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-4 sw-goal-divider-lg">
+              <div class="d-flex justify-content-between small mb-1">
+                <span class="tabular-nums"><strong>${formatInrExact(g.saved_amount)}</strong> saved of ${formatInrExact(g.target_amount)}</span>
+                <span class="fw-bold tabular-nums">${Number(m.progress_pct || 0).toFixed(1)}%</span>
+              </div>
+              <div class="sw-xp-bar mb-1">
+                <div class="sw-xp-fill" data-goal-pct="${Number(m.progress_pct || 0)}"></div>
+              </div>
+              <div class="small text-muted tabular-nums">
+                Remaining: <strong class="text-dark">${formatInrExact(m.remaining_amount)}</strong>${creditNote}
+              </div>
+            </div>
+
+            <div class="col-lg-4 sw-goal-divider-lg">
+              <div class="row g-2">
+                <div class="col-4">
+                  <div class="sw-goal-req-tile h-100">
+                    <div class="text-muted" style="font-size: 0.66rem;">Daily Req.</div>
+                    <div class="sw-display fw-bold fs-6 tabular-nums">${formatInrExact(m.daily_required)}</div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="sw-goal-req-tile h-100">
+                    <div class="text-muted" style="font-size: 0.66rem;">Weekly Req.</div>
+                    <div class="sw-display fw-bold fs-6 tabular-nums">${formatInrExact(m.weekly_required)}</div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="sw-goal-req-tile h-100">
+                    <div class="text-muted" style="font-size: 0.66rem;">${monthlyLabel}</div>
+                    <div class="sw-display fw-bold fs-6 tabular-nums">${formatInrExact(m.monthly_required)}</div>
+                    ${monthlySub}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FULL-WIDTH RECOMMENDED STRATEGY SPOTLIGHT -->
+          <div class="sw-strategy-box p-3 p-md-4 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <span class="fw-bold small"><i class="bi bi-stars text-primary me-1"></i>Recommended Strategy: ${escapeHtml(g.recommended_strategy_name || "Balanced Deadline Plan")}</span>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                ${recBufPill}
+                ${rec ? `<span class="badge rounded-pill ${feasibilityBadgeCls(rec.affordability_label)}">${escapeHtml(rec.affordability_label)}</span>` : ""}
+                ${recDeadlineText ? `<span class="small text-muted tabular-nums fw-semibold">${escapeHtml(recDeadlineText)}</span>` : ""}
+              </div>
+            </div>
+            <div class="small text-dark mb-2">${escapeHtml(g.strategy_reasoning || "")}</div>
+            ${tipsHtml ? `<div class="row g-2">${tipsHtml}</div>` : ""}
+          </div>
+
+          <!-- RESPONSIVE 4-COLUMN STRATEGY COMPARISON GRID -->
+          <div class="mb-3">
+            <div class="small fw-bold mb-2 text-muted">Strategy Comparison (Actual Daily &amp; Monthly Cash Flow vs Spendable Buffer)</div>
+            <div class="row g-3">${stratsHtml}</div>
+          </div>
+
+          <!-- HORIZONTAL FOOTER ACTIONS -->
+          <div class="d-flex flex-wrap align-items-center gap-2 pt-3 border-top">
+            <div class="input-group input-group-sm" style="max-width: 210px;">
+              <input type="number" class="form-control tabular-nums" placeholder="+₹ Add savings" min="1" step="0.01" data-contrib-input="${g.goal_id}" aria-label="Add savings amount" />
+              <button type="button" class="btn btn-success" data-goal-action="contribute" data-goal-id="${g.goal_id}">Add</button>
+            </div>
+            ${(!m.is_achieved && unallocAmt > 0) ? `
+              <button
+                type="button"
+                class="btn btn-primary btn-sm px-3"
+                data-goal-action="allocate-challenge"
+                data-goal-id="${g.goal_id}"
+                title="Transfer already-saved Daily Challenge funds to this goal (prevents double-counting)"
+              >
+                <i class="bi bi-arrow-left-right me-1"></i>Allocate ${formatInrExact(Math.min(unallocAmt, Number(m.remaining_amount || 0)))} from Challenge
+              </button>
+            ` : ""}
+            ${!m.is_achieved ? `
+              <button
+                type="button"
+                class="btn btn-sm px-3 ms-auto ${g.is_linked_to_challenge ? "btn-outline-secondary" : "btn-outline-primary"}"
+                data-goal-action="toggle-link"
+                data-goal-id="${g.goal_id}"
+                data-currently-linked="${g.is_linked_to_challenge ? "1" : "0"}"
+              >
+                <i class="bi bi-link-45deg me-1"></i>${g.is_linked_to_challenge ? "Unlink Daily Challenge" : "Link Daily Challenge"}
+              </button>
+            ` : ""}
+          </div>
+          <div id="goalCardNotice-${g.goal_id}" class="small text-muted mt-2 d-none"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  // Set progress bar widths via DOM (clean for CSS linters)
+  grid.querySelectorAll("[data-goal-pct]").forEach((el) => {
+    el.style.width = `${Math.min(100, Math.max(0, Number(el.getAttribute("data-goal-pct") || 0)))}%`;
+  });
+
+  // Wire card actions
+  grid.querySelectorAll("[data-goal-action]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const action = btn.getAttribute("data-goal-action");
+      const goalId = Number(btn.getAttribute("data-goal-id"));
+      const goal = savingsGoalsList.find((x) => x.goal_id === goalId);
+      const notice = document.getElementById(`goalCardNotice-${goalId}`);
+
+      if (action === "edit" && goal) {
+        populateGoalFormForEdit(goal);
+        return;
+      }
+
+      if (action === "allocate-challenge") {
+        btn.disabled = true;
+        try {
+          const res = await fetch(`/api/savings-goals/${goalId}/allocate-challenge`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ client_date: getClientDateStr() })
+          });
+          const data = await parseJsonSafe(res);
+          if (!res.ok) {
+            if (notice) {
+              notice.textContent = data.error || "Could not allocate challenge funds.";
+              notice.className = "small text-danger mt-2";
+            }
+            return;
+          }
+          if (data.reminder) renderSavingsReminder(data.reminder);
+          renderSavingsGoals(data.goals);
+          const updatedNotice = document.getElementById(`goalCardNotice-${goalId}`);
+          if (updatedNotice && data.allocation?.allocated) {
+            updatedNotice.textContent = `Allocated ${formatInrExact(data.allocation.allocated_amount)} from Daily Challenge to ${data.allocation.goal_name} (no double-count).`;
+            updatedNotice.className = "small text-success mt-2";
+          }
+        } catch (err) {
+          if (notice) {
+            notice.textContent = `Network error: ${err.message}`;
+            notice.className = "small text-danger mt-2";
+          }
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      if (action === "toggle-link") {
+        const isLinked = btn.getAttribute("data-currently-linked") === "1";
+        btn.disabled = true;
+        try {
+          const res = await fetch("{{ url_for('link_savings_reminder_goal_route') }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ goal_id: isLinked ? null : goalId, client_date: getClientDateStr() })
+          });
+          const data = await parseJsonSafe(res);
+          if (!res.ok) {
+            alert(data.error || "Could not update Challenge link.");
+            return;
+          }
+          renderSavingsReminder(data.reminder);
+          if (data.goals) renderSavingsGoals(data.goals);
+        } catch (err) {
+          alert(`Network error: ${err.message}`);
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      if (action === "delete") {
+        if (!goal || !confirm(`Delete savings goal "${goal.name}"?`)) return;
+        btn.disabled = true;
+        try {
+          const res = await fetch(`/api/savings-goals/${goalId}`, { method: "DELETE" });
+          const data = await parseJsonSafe(res);
+          if (!res.ok) {
+            alert(data.error || "Could not delete goal.");
+            return;
+          }
+          if (data.reminder) renderSavingsReminder(data.reminder);
+          renderSavingsGoals(data.goals);
+        } catch (err) {
+          alert(`Network error: ${err.message}`);
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      if (action === "contribute") {
+        const inp = grid.querySelector(`[data-contrib-input="${goalId}"]`);
+        const amount = inp ? inp.value.trim() : "";
+        if (!amount || Number(amount) <= 0) {
+          if (notice) {
+            notice.textContent = "Enter a positive ₹ amount to add.";
+            notice.className = "small text-danger mt-2";
+          }
+          return;
+        }
+        btn.disabled = true;
+        try {
+          const res = await fetch(`/api/savings-goals/${goalId}/contribute`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ amount })
+          });
+          const data = await parseJsonSafe(res);
+          if (!res.ok) {
+            if (notice) {
+              notice.textContent = data.error || "Could not add contribution.";
+              notice.className = "small text-danger mt-2";
+            }
+            return;
+          }
+          renderSavingsGoals(data.goals);
+        } catch (err) {
+          if (notice) {
+            notice.textContent = `Network error: ${err.message}`;
+            notice.className = "small text-danger mt-2";
+          }
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      if (action === "reeval") {
+        btn.disabled = true;
+        if (notice) {
+          notice.textContent = "Re-evaluating strategies with Sarvam Prism...";
+          notice.className = "small text-muted mt-2";
+        }
+        try {
+          const res = await fetch(`/api/savings-goals/${goalId}/evaluate`, { method: "POST" });
+          const data = await parseJsonSafe(res);
+          if (!res.ok) {
+            if (notice) {
+              notice.textContent = data.error || "Could not re-evaluate strategy.";
+              notice.className = "small text-danger mt-2";
+            }
+            return;
+          }
+          renderSavingsGoals(data.goals);
+        } catch (err) {
+          if (notice) {
+            notice.textContent = `Network error: ${err.message}`;
+            notice.className = "small text-danger mt-2";
+          }
+        } finally {
+          btn.disabled = false;
+        }
+      }
+    });
+  });
+}
+
+document.getElementById("goalCancelEditBtn")?.addEventListener("click", resetGoalForm);
+
+document.getElementById("savingsGoalForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (goalSubmitInFlight) return;
+
+  const editId = document.getElementById("goalEditIdInput").value.trim();
+  const payload = {
+    name: document.getElementById("goalNameInput").value.trim(),
+    category: document.getElementById("goalCategoryInput").value,
+    target_amount: document.getElementById("goalTargetInput").value.trim(),
+    saved_amount: document.getElementById("goalSavedInput").value.trim() || "0",
+    deadline: document.getElementById("goalDeadlineInput").value
+  };
+
+  const btn = document.getElementById("goalSubmitBtn");
+  const statusEl = document.getElementById("goalFormStatus");
+  goalSubmitInFlight = true;
+  btn.disabled = true;
+  btn.textContent = "...";
+  if (statusEl) {
+    statusEl.textContent = editId
+      ? "Updating goal and re-evaluating strategies with Sarvam Prism..."
+      : "Calculating targets and evaluating strategies with Sarvam Prism...";
+    statusEl.className = "small text-muted mt-2";
+  }
+
+  try {
+    const url = editId ? `/api/savings-goals/${editId}` : "/api/savings-goals";
+    const method = editId ? "PUT" : "POST";
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      if (statusEl) {
+        statusEl.textContent = data.error || "Could not save savings goal.";
+        statusEl.className = "small text-danger mt-2";
+      }
+      return;
+    }
+
+    renderSavingsGoals(data.goals);
+    const isPrism = data.goal?.strategy_source === "sarvam_prism";
+    resetGoalForm();
+    if (statusEl) {
+      statusEl.textContent = editId
+        ? `Goal updated (${isPrism ? "Sarvam Prism strategy" : "Local fallback strategy"}).`
+        : `Goal created (${isPrism ? "Sarvam Prism strategy" : "Local fallback strategy"}).`;
+      statusEl.className = `small ${isPrism ? "text-success" : "text-warning"} mt-2`;
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.textContent = `Network error: ${err.message}`;
+      statusEl.className = "small text-danger mt-2";
+    }
+  } finally {
+    goalSubmitInFlight = false;
+    btn.disabled = false;
+    if (!document.getElementById("goalEditIdInput").value) {
+      btn.innerHTML = '<i class="bi bi-plus-lg"></i> Save';
+    } else {
+      btn.innerHTML = '<i class="bi bi-check2"></i> Update';
+    }
+  }
+});
+
+// Initial render of saved goals
+renderSavingsGoals(savingsGoalsList);
 
 // Forecast tab switching
 document.querySelectorAll("[data-forecast-mode]").forEach((btn) => {
