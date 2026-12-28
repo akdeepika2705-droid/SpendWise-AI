@@ -3,6 +3,7 @@
 {% block main_class %}container-fluid px-0 pb-5{% endblock %}
 
 {% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/onboarding_help.css') }}" />
 <style>
   html, body {
     overflow-x: hidden;
@@ -645,6 +646,9 @@
             <span class="sw-bell-dot d-none" id="headerBellDot"></span>
           {% endif %}
         </a>
+        <button type="button" id="helpCenterBtn" class="sw-circle-btn sw-help-header-btn" title="Help Center" aria-label="Open Help Center" aria-controls="helpCenterDrawer">
+          <i class="bi bi-question-lg"></i>
+        </button>
         <select id="preferredLanguageSelect" class="form-select form-select-sm sw-lang-pill w-auto" aria-label="Preferred language">
           {% for lang_opt in supported_languages or ['English','Tamil','Hindi','Telugu','Kannada','Malayalam','Bengali','Gujarati','Marathi','Odia','Punjabi'] %}
             <option value="{{ lang_opt }}" {{ 'selected' if lang_opt == language else '' }}>{{ lang_opt }}</option>
@@ -714,7 +718,7 @@
     <div class="col-6 col-xl-3">
       <div class="sw-kpi-card p-3 p-md-4 h-100">
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <span class="small text-muted fw-semibold">Spendable Buffer</span>
+          <span class="small text-muted fw-semibold">Spendable Buffer <button type="button" class="sw-help-trigger" data-help-key="overview-buffer" aria-label="Help about Cash Balance and Spendable Buffer">?</button></span>
           <span class="sw-kpi-icon sw-bg-lime"><i class="bi bi-wallet2"></i></span>
         </div>
         <div class="sw-display fw-bold fs-3 tabular-nums" id="availableBufferText">₹{{ "%.0f"|format(spendable_buffer) }}</div>
@@ -732,7 +736,7 @@
       <div id="gamified" class="card border-0 h-100 sw-section-anchor">
         <div class="card-body p-4 d-flex flex-column">
           <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="sw-display fw-bold mb-0 fs-4">Gamified Savings</h5>
+            <h5 class="sw-display fw-bold mb-0 fs-4">Gamified Savings <button type="button" class="sw-help-trigger" data-help-key="gamified" aria-label="Help about Gamified Savings">?</button></h5>
             <a href="#reminder" class="sw-circle-btn" style="width: 36px; height: 36px;" title="Challenge settings" aria-label="Challenge settings">
               <i class="bi bi-sliders2 small"></i>
             </a>
@@ -847,7 +851,7 @@
         <div class="card-body p-4 d-flex flex-column">
           <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
             <div>
-              <h5 class="sw-display fw-bold mb-0 fs-4">AI Forecast</h5>
+              <h5 class="sw-display fw-bold mb-0 fs-4">AI Forecast <button type="button" class="sw-help-trigger" data-help-key="forecast" aria-label="Help about AI Forecast">?</button></h5>
               <a href="#evaluator" class="small fw-bold text-decoration-none {{ 'sw-zone-safe' if is_safe_zone else 'sw-zone-watch' }}">
                 {{ 'Safe buffer zone' if is_safe_zone else 'Tight buffer zone' }} <i class="bi bi-chevron-right"></i>
               </a>
@@ -925,7 +929,7 @@
       <div id="analysis" class="card border-0 h-100 sw-section-anchor">
         <div class="card-body p-4 d-flex flex-column">
           <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="sw-display fw-bold mb-0 fs-4">Spending Analysis</h5>
+            <h5 class="sw-display fw-bold mb-0 fs-4">Spending Analysis <button type="button" class="sw-help-trigger" data-help-key="analysis" aria-label="Help about Spending Analysis">?</button></h5>
             <span class="badge rounded-pill sw-bg-soft text-dark tabular-nums px-2 py-1" id="analysisCountBadge">
               {{ ctx.category_totals|length }} categories
             </span>
@@ -992,7 +996,7 @@
           <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
               <span class="badge rounded-pill sw-bg-lime mb-1" style="font-size: 0.68rem;">Ledger Entry</span>
-              <h5 class="sw-display fw-bold mb-0 fs-4">Quick Add &amp; Voice Expense</h5>
+              <h5 class="sw-display fw-bold mb-0 fs-4">Quick Add &amp; Voice Expense <button type="button" class="sw-help-trigger" data-help-key="quick-add" aria-label="Help about Quick Add and Voice Expense">?</button></h5>
             </div>
             <span class="sw-kpi-icon sw-bg-lime"><i class="bi bi-plus-circle-fill"></i></span>
           </div>
@@ -1097,7 +1101,7 @@
           <div class="d-flex justify-content-between align-items-start mb-2">
             <div>
               <span class="badge rounded-pill sw-bg-lav mb-1" style="font-size: 0.68rem;">Document AI</span>
-              <h5 class="sw-display fw-bold mb-1 fs-4">Scan &amp; Understand</h5>
+              <h5 class="sw-display fw-bold mb-1 fs-4">Scan &amp; Understand <button type="button" class="sw-help-trigger" data-help-key="scanner" aria-label="Help about Scan and Understand">?</button></h5>
             </div>
             <span class="sw-kpi-icon sw-bg-lav"><i class="bi bi-file-earmark-text-fill"></i></span>
           </div>
@@ -1227,7 +1231,7 @@
           <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
               <span class="badge rounded-pill sw-bg-blue mb-1" style="font-size: 0.68rem;">Recurring</span>
-              <h5 class="sw-display fw-bold mb-0 fs-5">Bill Reminders</h5>
+              <h5 class="sw-display fw-bold mb-0 fs-5">Bill Reminders <button type="button" class="sw-help-trigger" data-help-key="bills" aria-label="Help about Bill Reminders">?</button></h5>
             </div>
             <span class="badge rounded-pill sw-bg-soft text-dark px-3 py-2 tabular-nums">
               Total: <strong id="ctxRecurring">₹{{ "%.0f"|format(ctx.recurring_total or 0) }}</strong>
@@ -1274,7 +1278,7 @@
           <div class="d-flex justify-content-between align-items-start mb-2">
             <div>
               <span class="badge rounded-pill sw-bg-blue mb-1" style="font-size: 0.68rem;">Sarvam Prism</span>
-              <h5 class="sw-display fw-bold mb-1 fs-4">Before You Buy – Purchase Evaluator</h5>
+              <h5 class="sw-display fw-bold mb-1 fs-4">Before You Buy – Purchase Evaluator <button type="button" class="sw-help-trigger" data-help-key="evaluator" aria-label="Help about Purchase Evaluator">?</button></h5>
             </div>
             <span class="sw-kpi-icon sw-bg-blue"><i class="bi bi-bag-heart-fill"></i></span>
           </div>
@@ -1382,7 +1386,7 @@
           <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
             <div>
               <span class="badge rounded-pill sw-bg-gold mb-1" style="font-size: 0.68rem;">Personalized Plan</span>
-              <h5 class="sw-display fw-bold mb-1 fs-4">AI Savings Coach</h5>
+              <h5 class="sw-display fw-bold mb-1 fs-4">AI Savings Coach <button type="button" class="sw-help-trigger" data-help-key="coach" aria-label="Help about AI Savings Coach">?</button></h5>
             </div>
             <button type="button" id="coachGenerateBtn" class="btn btn-dark btn-sm px-3">
               <i class="bi bi-stars me-1"></i>Generate Plan
@@ -1429,7 +1433,7 @@
             <span class="sw-kpi-icon sw-bg-lav"><i class="bi bi-calendar2-week-fill"></i></span>
             <div>
               <span class="badge rounded-pill sw-bg-lav mb-1" style="font-size: 0.68rem;">Sarvam 105B · India Demand</span>
-              <h5 class="sw-display fw-bold mb-1 fs-4">AI Smart Buying Season Advisor</h5>
+              <h5 class="sw-display fw-bold mb-1 fs-4">AI Smart Buying Season Advisor <button type="button" class="sw-help-trigger" data-help-key="season-advisor" aria-label="Help about Smart Buying Season Advisor">?</button></h5>
               <p class="text-muted small mb-0">Find the best season in India to buy big-ticket items, why waiting helps, and how to set a target price.</p>
             </div>
           </div>
@@ -1548,7 +1552,7 @@
                   <span class="badge rounded-pill sw-bg-lav" style="font-size: 0.66rem;">Bulbul V4 Flash Voice</span>
                   <span class="badge rounded-pill bg-warning-subtle" style="font-size: 0.66rem;">Estimated Ranges</span>
                 </div>
-                <h5 class="sw-display fw-bold mb-1 fs-3">Smart Trip Finder</h5>
+                <h5 class="sw-display fw-bold mb-1 fs-3">Smart Trip Finder <button type="button" class="sw-help-trigger" data-help-key="trip-finder" aria-label="Help about Smart Trip Finder">?</button></h5>
                 <p class="text-muted small mb-0">
                   Discover international trips matched to your budget, listen in English, Tamil, or Hindi, and turn any trip into your savings goal.
                 </p>
@@ -1679,7 +1683,7 @@
                   <span class="badge rounded-pill sw-bg-lime" style="font-size: 0.66rem;">Exact Python Math</span>
                   <span class="badge rounded-pill sw-bg-blue" style="font-size: 0.66rem;">Multi-Goal Tracker</span>
                 </div>
-                <h5 class="sw-display fw-bold mb-1 fs-3">Goal-Based Savings Planner</h5>
+                <h5 class="sw-display fw-bold mb-1 fs-3">Goal-Based Savings Planner <button type="button" class="sw-help-trigger" data-help-key="goal-planner" aria-label="Help about Goal-Based Savings Planner">?</button></h5>
                 <p class="text-muted small mb-0">
                   Plan laptops, phones, college fees, or trips with exact daily/weekly/monthly targets and AI-evaluated savings strategies.
                 </p>
@@ -1755,7 +1759,7 @@
           <div class="d-flex align-items-center gap-2">
             <span class="sw-kpi-icon sw-bg-lime"><i class="bi bi-alarm-fill"></i></span>
             <div>
-              <h5 class="sw-display fw-bold mb-0 fs-4">Daily Savings Challenge &amp; Reminder Alarm</h5>
+              <h5 class="sw-display fw-bold mb-0 fs-4">Daily Savings Challenge &amp; Reminder Alarm <button type="button" class="sw-help-trigger" data-help-key="reminder" aria-label="Help about Daily Savings Challenge and Reminder Alarm">?</button></h5>
               <div class="text-muted small">Daily chime &amp; browser notification as your suggested savings steps up.</div>
             </div>
           </div>
@@ -1949,6 +1953,544 @@
         <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
         <button type="button" id="tripGoalConfirmBtn" class="btn btn-dark btn-sm px-4">Save Monthly Goal</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Onboarding State JSON (linter-safe, no Jinja inside JS) -->
+<script id="onboardingInitData" type="application/json">{{ {"show_onboarding": show_onboarding, "onboarding_completed": onboarding_completed} | tojson }}</script>
+
+<!-- 7-Slide Interactive First-Time User Onboarding Tour -->
+<div class="modal fade sw-tour-modal" id="onboardingTourModal" tabindex="-1" aria-labelledby="onboardingTourTitle" aria-modal="true" role="dialog">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content sw-tour-content">
+      <div class="sw-tour-header">
+        <span class="sw-tour-step-pill" id="tourStepLabel">Step 1 of 7</span>
+        <button type="button" class="btn btn-link btn-sm text-decoration-none sw-tour-btn-ghost px-2" id="tourSkipBtn">Skip Tour</button>
+      </div>
+      <div class="sw-tour-progress-track" aria-hidden="true">
+        <div class="sw-tour-progress-fill" id="tourProgressFill"></div>
+      </div>
+
+      <div class="sw-tour-stage">
+        <!-- Slide 1 -->
+        <div class="sw-tour-slide is-active" data-slide="0">
+          <div class="sw-tour-visual gap-3">
+            <img src="{{ url_for('static', filename='img/fox_mascot.jpg') }}" alt="SpendWise AI mascot" class="sw-tour-mascot" />
+            <div class="sw-tour-mock-card text-start">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="sw-tour-chip sw-tour-chip-lav"><i class="bi bi-stars"></i> SpendWise AI</span>
+                <span class="small text-muted fw-semibold">11 Languages</span>
+              </div>
+              <div class="sw-tour-mock-grid">
+                <div class="sw-tour-mock-tile">
+                  <div class="sw-tour-mock-label">Cash Balance</div>
+                  <div class="sw-tour-mock-val">Income − Spent</div>
+                </div>
+                <div class="sw-tour-mock-tile">
+                  <div class="sw-tour-mock-label">Spendable Buffer</div>
+                  <div class="sw-tour-mock-val">After Savings</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <h4 class="sw-tour-title" id="onboardingTourTitle">Welcome to SpendWise AI</h4>
+          <p class="sw-tour-copy">
+            Your calm, AI-powered personal finance command center. Track every rupee, spot spending leaks early, plan realistic goals, and get clear guidance tailored to your real numbers—not guesswork.
+          </p>
+          <ul class="sw-tour-bullets">
+            <li><i class="bi bi-shield-check me-1"></i>Private per-user ledger</li>
+            <li><i class="bi bi-translate me-1"></i>11 Indian languages</li>
+            <li><i class="bi bi-question-circle me-1"></i>Help (?) anytime</li>
+          </ul>
+        </div>
+
+        <!-- Slide 2 -->
+        <div class="sw-tour-slide" data-slide="1">
+          <div class="sw-tour-visual">
+            <div class="sw-tour-mock-card">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="sw-tour-chip sw-tour-chip-green"><i class="bi bi-plus-circle-fill"></i> Quick Add</span>
+                <span class="sw-tour-chip sw-tour-chip-blue"><i class="bi bi-mic-fill"></i> Voice Expense</span>
+              </div>
+              <div class="sw-tour-mock-tile mb-2">
+                <div class="sw-tour-mock-label">Voice Transcript Preview</div>
+                <div class="fw-semibold small text-dark">“Spent ₹320 on groceries today”</div>
+              </div>
+              <div class="d-flex justify-content-between align-items-center small">
+                <span class="text-muted">Review amount &amp; category first</span>
+                <span class="sw-tour-chip sw-tour-chip-green">Confirm &amp; Save</span>
+              </div>
+            </div>
+          </div>
+          <h4 class="sw-tour-title">Track Your Expenses</h4>
+          <p class="sw-tour-copy">
+            Record income, essential bills, or everyday expenses in seconds with <strong>Quick Add</strong>, or simply speak using <strong>Voice Expense</strong> (powered by Sarvam Saaras). Review and edit the transcript before confirming so nothing is saved accidentally.
+          </p>
+          <ul class="sw-tour-bullets">
+            <li><i class="bi bi-keyboard me-1"></i>Manual entry</li>
+            <li><i class="bi bi-mic me-1"></i>Speech-to-text preview</li>
+            <li><i class="bi bi-check2-circle me-1"></i>Confirm before saving</li>
+          </ul>
+        </div>
+
+        <!-- Slide 3 -->
+        <div class="sw-tour-slide" data-slide="2">
+          <div class="sw-tour-visual">
+            <div class="sw-tour-mock-card">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="sw-tour-chip sw-tour-chip-lav"><i class="bi bi-file-earmark-text-fill"></i> Scan &amp; Understand</span>
+                <span class="sw-tour-chip sw-tour-chip-green">Sarvam Vision</span>
+              </div>
+              <div class="sw-tour-mock-grid mb-2">
+                <div class="sw-tour-mock-tile">
+                  <div class="sw-tour-mock-label">Extracted Total</div>
+                  <div class="sw-tour-mock-val">₹1,310</div>
+                </div>
+                <div class="sw-tour-mock-tile">
+                  <div class="sw-tour-mock-label">Duplicate Check</div>
+                  <div class="sw-tour-mock-val">Auto-Skipped</div>
+                </div>
+              </div>
+              <div class="small text-muted">Supports PNG, JPG, WEBP, PDF, CSV &amp; TXT statements.</div>
+            </div>
+          </div>
+          <h4 class="sw-tour-title">Scan Your Bills</h4>
+          <p class="sw-tour-copy">
+            Upload receipts, bills, PDFs, or CSV/TXT statements in <strong>Scan &amp; Understand</strong>. SpendWise extracts line items, flags discretionary leaks, detects recurring bills, and skips duplicates when syncing to your ledger.
+          </p>
+          <ul class="sw-tour-bullets">
+            <li><i class="bi bi-file-pdf me-1"></i>Images &amp; PDFs</li>
+            <li><i class="bi bi-arrow-repeat me-1"></i>Recurring bill detection</li>
+            <li><i class="bi bi-shield-check me-1"></i>Duplicate protection</li>
+          </ul>
+        </div>
+
+        <!-- Slide 4 -->
+        <div class="sw-tour-slide" data-slide="3">
+          <div class="sw-tour-visual">
+            <div class="sw-tour-mock-card">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <span class="sw-tour-chip sw-tour-chip-blue"><i class="bi bi-graph-up-arrow"></i> AI Forecast</span>
+                <span class="sw-tour-chip sw-tour-chip-gold"><i class="bi bi-pie-chart-fill"></i> All Categories</span>
+              </div>
+              <div class="sw-tour-bars" aria-hidden="true">
+                <div class="sw-tour-bar h-1"></div>
+                <div class="sw-tour-bar h-2"></div>
+                <div class="sw-tour-bar h-3"></div>
+                <div class="sw-tour-bar h-4"></div>
+                <div class="sw-tour-bar h-5"></div>
+                <div class="sw-tour-bar h-6"></div>
+              </div>
+              <div class="d-flex justify-content-between small text-muted mt-1">
+                <span>Actual MTD</span>
+                <span>Projected Month-End</span>
+              </div>
+            </div>
+          </div>
+          <h4 class="sw-tour-title">Understand Your Money</h4>
+          <p class="sw-tour-copy">
+            <strong>Spending Analysis</strong> accounts for every category with rupee totals and percentages, filterable by Essential or Discretionary. <strong>AI Forecast</strong> separates actual recorded spending from projected month-end balance and potential savings.
+          </p>
+          <ul class="sw-tour-bullets">
+            <li><i class="bi bi-funnel me-1"></i>Essential vs Discretionary</li>
+            <li><i class="bi bi-calendar3 me-1"></i>Month-end projection</li>
+            <li><i class="bi bi-bar-chart me-1"></i>No hidden categories</li>
+          </ul>
+        </div>
+
+        <!-- Slide 5 -->
+        <div class="sw-tour-slide" data-slide="4">
+          <div class="sw-tour-visual">
+            <div class="sw-tour-mock-card">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="sw-tour-chip sw-tour-chip-green"><i class="bi bi-bullseye"></i> Goal Planner</span>
+                <span class="sw-tour-chip sw-tour-chip-peach"><i class="bi bi-airplane-fill"></i> Trip Finder</span>
+              </div>
+              <div class="sw-tour-mock-grid mb-2">
+                <div class="sw-tour-mock-tile">
+                  <div class="sw-tour-mock-label">Exact Targets</div>
+                  <div class="sw-tour-mock-val">Daily / Monthly</div>
+                </div>
+                <div class="sw-tour-mock-tile">
+                  <div class="sw-tour-mock-label">Bulbul Voice</div>
+                  <div class="sw-tour-mock-val">EN · TA · HI</div>
+                </div>
+              </div>
+              <div class="small text-muted">Sarvam Prism compares feasible strategies against your actual cash buffer.</div>
+            </div>
+          </div>
+          <h4 class="sw-tour-title">Plan Your Savings</h4>
+          <p class="sw-tour-copy">
+            Build multiple goals (laptop, phone, college fees, travel) with exact Python math and Sarvam Prism strategy evaluation in the <strong>Goal-Based Savings Planner</strong>. Discover budget-friendly destinations with voice summaries in <strong>Smart Trip Finder</strong> and turn any trip into a goal.
+          </p>
+          <ul class="sw-tour-bullets">
+            <li><i class="bi bi-calculator me-1"></i>Exact buffer checks</li>
+            <li><i class="bi bi-volume-up me-1"></i>Multilingual trip voice</li>
+            <li><i class="bi bi-layers me-1"></i>Multiple active goals</li>
+          </ul>
+        </div>
+
+        <!-- Slide 6 -->
+        <div class="sw-tour-slide" data-slide="5">
+          <div class="sw-tour-visual">
+            <div class="sw-tour-mock-card">
+              <div class="d-flex flex-wrap gap-1 mb-2">
+                <span class="sw-tour-chip sw-tour-chip-gold"><i class="bi bi-stars"></i> Savings Coach</span>
+                <span class="sw-tour-chip sw-tour-chip-blue"><i class="bi bi-bag-check-fill"></i> Purchase Evaluator</span>
+                <span class="sw-tour-chip sw-tour-chip-lav"><i class="bi bi-calendar2-week"></i> Season Advisor</span>
+              </div>
+              <div class="sw-tour-mock-tile">
+                <div class="sw-tour-mock-label">Example Decision Guidance</div>
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                  <span class="fw-bold small text-dark">Wait for seasonal sale</span>
+                  <span class="sw-tour-chip sw-tour-chip-green">Sarvam 105B</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <h4 class="sw-tour-title">Your AI Financial Assistant</h4>
+          <p class="sw-tour-copy">
+            Before you spend, let <strong>Purchase Evaluator</strong> weigh Wait vs Buy Now vs Avoid. Check the best time in India to buy big-ticket items with <strong>Smart Buying Season Advisor</strong>, and generate personalized action plans from your live data with <strong>AI Savings Coach</strong>.
+          </p>
+          <ul class="sw-tour-bullets">
+            <li><i class="bi bi-lightbulb me-1"></i>Transparent reasoning</li>
+            <li><i class="bi bi-tag me-1"></i>Target price tips</li>
+            <li><i class="bi bi-cpu me-1"></i>Clear AI vs fallback label</li>
+          </ul>
+        </div>
+
+        <!-- Slide 7 -->
+        <div class="sw-tour-slide" data-slide="6">
+          <div class="sw-tour-visual gap-3">
+            <img src="{{ url_for('static', filename='img/fox_mascot.jpg') }}" alt="SpendWise AI mascot celebrating savings" class="sw-tour-mascot" />
+            <div class="sw-tour-mock-card text-start">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="sw-tour-chip sw-tour-chip-gold"><i class="bi bi-trophy-fill"></i> XP &amp; Badges</span>
+                <span class="sw-tour-chip sw-tour-chip-green"><i class="bi bi-alarm-fill"></i> Daily Alarm</span>
+              </div>
+              <div class="sw-tour-mock-grid">
+                <div class="sw-tour-mock-tile">
+                  <div class="sw-tour-mock-label">Daily Challenge</div>
+                  <div class="sw-tour-mock-val">₹50 + ₹50/day</div>
+                </div>
+                <div class="sw-tour-mock-tile">
+                  <div class="sw-tour-mock-label">Streak Rule</div>
+                  <div class="sw-tour-mock-val">1 Save / Day</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <h4 class="sw-tour-title">Save, Earn and Grow</h4>
+          <p class="sw-tour-copy">
+            Turn saving into a rewarding habit! Earn <strong>XP and badges</strong> from real financial activity, track consecutive-day streaks separately from money saved, and enable daily browser reminders inside the <strong>Daily Savings Challenge</strong>.
+          </p>
+          <ul class="sw-tour-bullets">
+            <li><i class="bi bi-fire me-1"></i>Activity-based streaks</li>
+            <li><i class="bi bi-bell me-1"></i>Daily alarm &amp; test button</li>
+            <li><i class="bi bi-arrow-counterclockwise me-1"></i>Restart tour in Help (?)</li>
+          </ul>
+        </div>
+
+        <div id="tourFeedback" class="small d-none" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="sw-tour-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm sw-tour-btn-ghost px-3" id="tourBackBtn">
+          <i class="bi bi-arrow-left me-1"></i>Back
+        </button>
+
+        <div class="sw-tour-dots" role="tablist" aria-label="Onboarding slides">
+          <button type="button" class="sw-tour-dot is-active" data-slide-index="0" aria-label="Slide 1"></button>
+          <button type="button" class="sw-tour-dot" data-slide-index="1" aria-label="Slide 2"></button>
+          <button type="button" class="sw-tour-dot" data-slide-index="2" aria-label="Slide 3"></button>
+          <button type="button" class="sw-tour-dot" data-slide-index="3" aria-label="Slide 4"></button>
+          <button type="button" class="sw-tour-dot" data-slide-index="4" aria-label="Slide 5"></button>
+          <button type="button" class="sw-tour-dot" data-slide-index="5" aria-label="Slide 6"></button>
+          <button type="button" class="sw-tour-dot" data-slide-index="6" aria-label="Slide 7"></button>
+        </div>
+
+        <div>
+          <button type="button" class="btn sw-tour-btn-primary btn-sm" id="tourNextBtn">
+            Next <i class="bi bi-arrow-right ms-1"></i>
+          </button>
+          <button type="button" class="btn sw-tour-btn-primary btn-sm d-none" id="tourFinishBtn">
+            <i class="bi bi-check2-circle me-1"></i>Finish
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Permanent Searchable Help Center Offcanvas -->
+<div class="offcanvas offcanvas-end sw-help-drawer" tabindex="-1" id="helpCenterDrawer" aria-labelledby="helpCenterTitle">
+  <div class="sw-help-drawer-header">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+      <div class="d-flex align-items-center gap-2">
+        <span class="sw-kpi-icon sw-bg-lav"><i class="bi bi-life-preserver"></i></span>
+        <div>
+          <h5 class="sw-display fw-bold mb-0" id="helpCenterTitle">Help Center</h5>
+          <div class="small text-muted" id="helpMatchCount">14 help topics</div>
+        </div>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close Help Center"></button>
+    </div>
+
+    <div class="sw-help-search-wrap">
+      <i class="bi bi-search"></i>
+      <input
+        type="search"
+        id="helpSearchInput"
+        class="form-control form-control-sm sw-help-search-input"
+        placeholder="Search guides, FAQs, troubleshooting..."
+        aria-label="Search Help Center"
+      />
+      <button
+        type="button"
+        id="helpSearchClearBtn"
+        class="btn btn-link btn-sm position-absolute end-0 top-50 translate-middle-y text-muted d-none pe-3"
+        aria-label="Clear search"
+      >
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="offcanvas-body p-3">
+    <div class="sw-help-restart-card mb-3">
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <div>
+          <div class="sw-display fw-bold small text-dark">Interactive Walkthrough</div>
+          <div class="text-muted" style="font-size: 0.78rem;">Replay the 7-slide guided tour for your account anytime.</div>
+        </div>
+        <button type="button" class="btn btn-sm sw-tour-btn-primary text-nowrap" id="restartWalkthroughBtn">
+          <i class="bi bi-arrow-counterclockwise me-1"></i>Restart Walkthrough
+        </button>
+      </div>
+      <div id="helpRestartStatus" class="small d-none" role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="accordion sw-help-accordion" id="helpCenterAccordion">
+      <!-- 1. Dashboard Guide -->
+      <div class="accordion-item sw-help-item" data-search="overview dashboard kpi income expenses cash balance spendable buffer header language navigation">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic1" aria-expanded="false" aria-controls="helpTopic1">
+            <span class="sw-help-topic-icon"><i class="bi bi-speedometer2"></i></span>Dashboard Guide
+          </button>
+        </h2>
+        <div id="helpTopic1" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            The Overview row separates actual money from your savings commitment: <strong>Cash Balance</strong> equals Monthly Income minus Total Expenses, while <strong>Spendable Buffer</strong> subtracts your monthly savings goal so nothing is double-counted. Use the top bar to switch across 11 languages, jump quickly via section chips, or open this Help Center anytime.
+            <br /><a href="#overview" class="sw-help-jump-btn">Jump to Overview <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Expense Tracking Guide -->
+      <div class="accordion-item sw-help-item" data-search="quick add expense tracking income essential discretionary transaction ledger">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic2" aria-expanded="false" aria-controls="helpTopic2">
+            <span class="sw-help-topic-icon"><i class="bi bi-plus-circle"></i></span>Expense Tracking Guide
+          </button>
+        </h2>
+        <div id="helpTopic2" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            Use <strong>Quick Add</strong> to log income, essential expenses (rent, utilities, groceries), or discretionary spending (eating out, shopping). Every entry immediately updates your Monthly Context Snapshot, Cash Balance, Spendable Buffer, AI Forecast, and category charts.
+            <br /><a href="#quick-add" class="sw-help-jump-btn">Jump to Quick Add <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Voice Expense Guide -->
+      <div class="accordion-item sw-help-item" data-search="voice expense microphone speech saaras transcript confirm audio recording">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic3" aria-expanded="false" aria-controls="helpTopic3">
+            <span class="sw-help-topic-icon"><i class="bi bi-mic"></i></span>Voice Expense Guide
+          </button>
+        </h2>
+        <div id="helpTopic3" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            Tap the record button, allow microphone access, and speak naturally (e.g., “Paid 450 for electricity bill”). Sarvam Saaras transcribes your speech and pre-fills the amount, category, and type. Always verify the preview and click <strong>Confirm</strong>—nothing is added until you approve it.
+            <br /><a href="#quick-add" class="sw-help-jump-btn">Jump to Voice Expense <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Document Scanning Guide -->
+      <div class="accordion-item sw-help-item" data-search="scan understand receipt bill pdf csv txt image sarvam vision pypdf duplicate">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic4" aria-expanded="false" aria-controls="helpTopic4">
+            <span class="sw-help-topic-icon"><i class="bi bi-file-earmark-text"></i></span>Document Scanning Guide
+          </button>
+        </h2>
+        <div id="helpTopic4" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            Upload receipts or statements in <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.webp</code>, <code>.pdf</code>, <code>.csv</code>, or <code>.txt</code> format. Sarvam Vision digitizes scans (falling back to <code>pypdf</code> text extraction for PDFs if unavailable). Check the sync box to import extracted items into monthly transactions; duplicate entries are automatically skipped.
+            <br /><a href="#scanner" class="sw-help-jump-btn">Jump to Scan &amp; Understand <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Spending Analysis Guide -->
+      <div class="accordion-item sw-help-item" data-search="spending analysis categories donut chart essential discretionary percentage filter">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic5" aria-expanded="false" aria-controls="helpTopic5">
+            <span class="sw-help-topic-icon"><i class="bi bi-pie-chart"></i></span>Spending Analysis Guide
+          </button>
+        </h2>
+        <div id="helpTopic5" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            Displays all recorded month-to-date expense categories with exact rupee amounts and share percentages—no smaller categories are dropped. Switch between <strong>All</strong>, <strong>Essential</strong>, and <strong>Discretionary</strong> pills to filter based on each transaction's actual type.
+            <br /><a href="#analysis" class="sw-help-jump-btn">Jump to Spending Analysis <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. AI Forecast Guide -->
+      <div class="accordion-item sw-help-item" data-search="ai forecast projection month end predicted spending balance savings chart">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic6" aria-expanded="false" aria-controls="helpTopic6">
+            <span class="sw-help-topic-icon"><i class="bi bi-graph-up-arrow"></i></span>AI Forecast Guide
+          </button>
+        </h2>
+        <div id="helpTopic6" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            Calculates your daily average spend so far this month and projects month-end spending, balance, and potential savings. Actual values reflect recorded transactions, while projected figures estimate the full month if your current pace continues.
+            <br /><a href="#forecast" class="sw-help-jump-btn">Jump to AI Forecast <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. Purchase Evaluator Guide -->
+      <div class="accordion-item sw-help-item" data-search="before you buy purchase evaluator sarvam prism 105b wait buy avoid verdict">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic7" aria-expanded="false" aria-controls="helpTopic7">
+            <span class="sw-help-topic-icon"><i class="bi bi-bag-heart"></i></span>Purchase Evaluator Guide
+          </button>
+        </h2>
+        <div id="helpTopic7" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            Enter any item name and price before buying. Sarvam Prism evaluates your actual spendable buffer, essentials, and savings goal to show <strong>Wait</strong>, <strong>Buy Now</strong>, or <strong>Avoid</strong> probabilities with reasoning, timestamp, and an engine badge indicating <em>Sarvam 105B</em> or local fallback.
+            <br /><a href="#evaluator" class="sw-help-jump-btn">Jump to Purchase Evaluator <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8. Buying Season Advisor Guide -->
+      <div class="accordion-item sw-help-item" data-search="smart buying season advisor india discount ac laptop appliance target price sarvam 105b">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic8" aria-expanded="false" aria-controls="helpTopic8">
+            <span class="sw-help-topic-icon"><i class="bi bi-calendar2-week"></i></span>Buying Season Advisor Guide
+          </button>
+        </h2>
+        <div id="helpTopic8" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            Enter a product (e.g., Air Cooler, Laptop, Split AC, Washing Machine) to see seasonal demand trends in India, why waiting helps, practical buying tips, and a suggested target price. Prices are guidance estimates, not guaranteed live store quotes.
+            <br /><a href="#season-advisor" class="sw-help-jump-btn">Jump to Season Advisor <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9. Savings Goals Guide -->
+      <div class="accordion-item sw-help-item" data-search="goal based savings planner strategy sarvam prism daily weekly monthly allocate challenge">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic9" aria-expanded="false" aria-controls="helpTopic9">
+            <span class="sw-help-topic-icon"><i class="bi bi-bullseye"></i></span>Savings Goals Guide
+          </button>
+        </h2>
+        <div id="helpTopic9" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            Create, edit, and track multiple goals with target amount, saved amount, and deadline. Python computes exact daily/weekly/monthly requirements and cash-flow affordability, while Sarvam Prism compares feasible strategies. Completed Daily Challenge funds can be linked or allocated once per day to prevent double-counting.
+            <br /><a href="#goal-planner" class="sw-help-jump-btn">Jump to Goal Planner <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 10. Smart Trip Finder Guide -->
+      <div class="accordion-item sw-help-item" data-search="smart trip finder travel budget bulbul voice english tamil hindi destination savings goal">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic10" aria-expanded="false" aria-controls="helpTopic10">
+            <span class="sw-help-topic-icon"><i class="bi bi-airplane"></i></span>Smart Trip Finder Guide
+          </button>
+        </h2>
+        <div id="helpTopic10" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            Enter budget, departure city, preferences, travellers, duration, and month. Sarvam 105B suggests matching destinations with estimated flight, hotel, food, transport, and activity breakdowns (labeled clearly as estimates). Click <strong>Listen</strong> on any card to hear it read aloud in English, Tamil, or Hindi via Bulbul V4 Flash, or click <strong>Make This My Savings Goal</strong>.
+            <br /><a href="#trip-finder" class="sw-help-jump-btn">Jump to Smart Trip Finder <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 11. AI Savings Coach Guide -->
+      <div class="accordion-item sw-help-item" data-search="ai savings coach recommendations plan estimate assumptions potential savings">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic11" aria-expanded="false" aria-controls="helpTopic11">
+            <span class="sw-help-topic-icon"><i class="bi bi-stars"></i></span>AI Savings Coach Guide
+          </button>
+        </h2>
+        <div id="helpTopic11" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            Click <strong>Generate Plan</strong> to receive prioritized recommendations based directly on your Monthly Context Snapshot. The coach explains how potential savings are estimated, highlights assumptions, and notes whether the output came from Sarvam 105B or local fallback.
+            <br /><a href="#coach" class="sw-help-jump-btn">Jump to AI Savings Coach <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 12. Rewards & Daily Challenge Guide -->
+      <div class="accordion-item sw-help-item" data-search="gamified rewards xp badges streak daily savings challenge reminder alarm notification reset">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic12" aria-expanded="false" aria-controls="helpTopic12">
+            <span class="sw-help-topic-icon"><i class="bi bi-trophy"></i></span>Rewards &amp; Daily Challenge Guide
+          </button>
+        </h2>
+        <div id="helpTopic12" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            <strong>Gamified Savings</strong> tracks XP (250 XP per level), real-activity badges, and streaks separately from saved rupees. The <strong>Daily Savings Challenge</strong> lets you set a reminder time, starting amount (default ₹50), and daily increment (default ₹50). You can record one deposit per day, test the alarm chime, toggle reminders on/off, or reset with confirmation.
+            <br /><a href="#reminder" class="sw-help-jump-btn">Jump to Daily Challenge <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 13. Frequently Asked Questions -->
+      <div class="accordion-item sw-help-item" data-search="faq frequently asked questions privacy fallback multi user language calculations buffer">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic13" aria-expanded="false" aria-controls="helpTopic13">
+            <span class="sw-help-topic-icon"><i class="bi bi-chat-left-dots"></i></span>Frequently Asked Questions
+          </button>
+        </h2>
+        <div id="helpTopic13" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            <p class="mb-2"><strong>Why is Spendable Buffer lower than Cash Balance?</strong><br />Cash Balance is actual income minus expenses. Spendable Buffer additionally reserves your monthly savings goal so you don't accidentally overspend it.</p>
+            <p class="mb-2"><strong>Are my transactions and onboarding status private?</strong><br />Yes. Every record, goal, reminder, and walkthrough status is strictly scoped to your authenticated user ID.</p>
+            <p class="mb-0"><strong>What does “Local fallback” mean?</strong><br />When a live Sarvam API call is unavailable or times out, SpendWise uses deterministic local logic and labels it honestly so you always know the source.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 14. Troubleshooting -->
+      <div class="accordion-item sw-help-item" data-search="troubleshooting error microphone permission notifications alarm pdf scan audio api timeout">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#helpTopic14" aria-expanded="false" aria-controls="helpTopic14">
+            <span class="sw-help-topic-icon"><i class="bi bi-wrench-adjustable"></i></span>Troubleshooting
+          </button>
+        </h2>
+        <div id="helpTopic14" class="accordion-collapse collapse" data-bs-parent="#helpCenterAccordion">
+          <div class="accordion-body">
+            <p class="mb-2"><strong>Voice Expense won't record:</strong> Check your browser microphone permission (padlock icon beside the URL) and ensure no other tab is locking the mic.</p>
+            <p class="mb-2"><strong>Daily Reminder alarm didn't pop up:</strong> Click <em>Enable Notifications</em> in the Challenge card, allow browser notifications, and use <em>Test Alarm</em> while this tab is open.</p>
+            <p class="mb-2"><strong>Receipt scan returned local fallback:</strong> Verify the file is a clear PNG/JPG/WEBP/PDF/CSV/TXT under the upload limit. Image-only PDFs require Sarvam Vision to extract text.</p>
+            <p class="mb-0"><strong>Trip Voice audio won't play:</strong> Check device volume and browser autoplay rules, then click <em>Listen</em> directly on a destination card.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="helpEmptyState" class="sw-help-empty d-none mt-2">
+      <i class="bi bi-search fs-4 text-muted mb-2 d-block"></i>
+      <div class="fw-semibold small text-dark mb-1">No matching help topics found</div>
+      <div class="small text-muted mb-2">Try searching for “voice”, “PDF”, “buffer”, “goal”, or “alarm”.</div>
+      <button type="button" id="helpEmptyResetBtn" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Clear search</button>
     </div>
   </div>
 </div>
@@ -4348,4 +4890,5 @@ if (document.getElementById("savingsReminderCard")) {
   setInterval(checkSavingsReminderAlarm, 15000);
 }
 </script>
+<script src="{{ url_for('static', filename='js/onboarding_help.js') }}"></script>
 {% endblock %}
