@@ -108,11 +108,34 @@ def init_db():
                 preferred_language TEXT NOT NULL DEFAULT 'English',
                 reset_token TEXT DEFAULT NULL,
                 reset_token_expiry TEXT DEFAULT NULL,
+                onboarding_completed INTEGER NOT NULL DEFAULT 0,
+                onboarding_completed_at TEXT DEFAULT NULL,
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 updated_at TEXT DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
+        user_cols = {
+            row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()
+        }
+        if "onboarding_completed_at" not in user_cols:
+            conn.execute(
+                "ALTER TABLE users ADD COLUMN onboarding_completed_at TEXT DEFAULT NULL"
+            )
+        if "onboarding_completed" not in user_cols:
+            conn.execute(
+                "ALTER TABLE users ADD COLUMN onboarding_completed INTEGER NOT NULL DEFAULT 0"
+            )
+            # Existing accounts created before onboarding shipped are marked completed
+            # so only newly registered users see the automatic tour; existing users can
+            # still relaunch it anytime from Help Center -> Restart Walkthrough.
+            conn.execute(
+                """
+                UPDATE users
+                SET onboarding_completed = 1,
+                    onboarding_completed_at = COALESCE(onboarding_completed_at, CURRENT_TIMESTAMP)
+                """
+            )
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS transactions (
@@ -532,6 +555,13 @@ def dashboard():
                 (session["user_id"],),
             ).fetchone()[0]
         )
+        onboarding_row = conn.execute(
+            "SELECT onboarding_completed FROM users WHERE user_id = ?",
+            (session["user_id"],),
+        ).fetchone()
+        onboarding_completed = (
+            bool(onboarding_row["onboarding_completed"]) if onboarding_row else True
+        )
 
     dashboard_insight = _build_dashboard_insight(ctx, lang)
     gamification_stats = {
@@ -576,6 +606,8 @@ def dashboard():
         goal_categories=GOAL_CATEGORIES,
         bill_reminders=bill_reminders,
         gamification_stats=gamification_stats,
+        onboarding_completed=onboarding_completed,
+        show_onboarding=not onboarding_completed,
     )
 
 
@@ -1414,6 +1446,42 @@ def set_monthly_savings_goal_route():
             "context": ctx,
         }
     )
+
+
+@app.route("/api/onboarding/complete", methods=["POST"])
+@login_required
+def complete_onboarding():
+    with get_db_connection() as conn:
+        conn.execute(
+            """
+            UPDATE users
+            SET onboarding_completed = 1,
+                onboarding_completed_at = CURRENT_TIMESTAMP,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE user_id = ?
+            """,
+            (session["user_id"],),
+        )
+        conn.commit()
+    return jsonify({"onboarding_completed": True})
+
+
+@app.route("/api/onboarding/restart", methods=["POST"])
+@login_required
+def restart_onboarding():
+    with get_db_connection() as conn:
+        conn.execute(
+            """
+            UPDATE users
+            SET onboarding_completed = 0,
+                onboarding_completed_at = NULL,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE user_id = ?
+            """,
+            (session["user_id"],),
+        )
+        conn.commit()
+    return jsonify({"onboarding_completed": False})
 
 
 @app.route("/logout")
